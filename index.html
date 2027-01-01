@@ -117,8 +117,8 @@
 
     /* Unplaced state: faded printed board target space */
     .azul-tile.unselected {
-      opacity: 0.42;
-      filter: saturate(0.75) contrast(0.94);
+      opacity: 0.5;
+      filter: saturate(0.82) contrast(0.96);
       box-shadow: inset 0 2px 5px rgba(24, 40, 48, 0.38);
     }
 
@@ -560,11 +560,11 @@
        one step right on each row down.
        --------------------------------------------------------------- */
     const COLORS = [
-      { id: 'blue',   name: 'Blue',       bg: '#1d6fb8', dark: '#124a7d', light: '#7db9e8', motif: 'dots' },
-      { id: 'yellow', name: 'Yellow',     bg: '#eda93a', dark: '#b97a17', light: '#ffe1a3', motif: 'diamond' },
-      { id: 'red',    name: 'Red',        bg: '#c23a2a', dark: '#86241a', light: '#f2a196', motif: 'star' },
-      { id: 'black',  name: 'Black',      bg: '#2e3238', dark: '#14171b', light: '#8b949e', motif: 'rings' },
-      { id: 'teal',   name: 'Light Blue', bg: '#79c7d4', dark: '#3d8b99', light: '#d8f3f7', motif: 'waves' },
+      { id: 'blue',   name: 'Blue',       bg: '#2563a8', dark: '#174a7d', light: '#5b93c9', motif: 'plain' },
+      { id: 'yellow', name: 'Yellow',     bg: '#efb01f', dark: '#c0391f', light: '#f7cf5e', motif: 'filigree' },
+      { id: 'red',    name: 'Red',        bg: '#d64533', dark: '#a82c1e', light: '#ef7d68', motif: 'plain' },
+      { id: 'black',  name: 'Black',      bg: '#11161c', dark: '#05080b', light: '#2e8b99', motif: 'rosette' },
+      { id: 'teal',   name: 'Light Blue', bg: '#f5f2e9', dark: '#2f7f96', light: '#45a7bc', motif: 'star8' },
     ];
     // WALL[row][col] = index into COLORS
     const WALL = Array.from({ length: 5 }, (_, r) =>
@@ -685,31 +685,87 @@
       } catch (e) { /* corrupted save: start fresh */ }
     }
 
-    /* ---------------- Tile artwork ---------------- */
+    /* ---------------- Tile artwork ----------------
+       Drawn to match the printed player board:
+       - Blue and Red: plain solid ceramic, no motif.
+       - Yellow: red symmetrical filigree scrollwork.
+       - Black: teal geometric rosette lattice.
+       - Light Blue: teal eight-point star on a white tile. */
+
+    // Points for an n-point star polygon centered at (cx, cy).
+    function starPoints(cx, cy, points, outer, inner, rotateDeg = -90) {
+      const pts = [];
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outer : inner;
+        const a = ((rotateDeg + (i * 180) / points) * Math.PI) / 180;
+        pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    }
+
     function tileSvg(color) {
       const { bg, dark, light, motif } = color;
       let pattern = '';
-      if (motif === 'dots') {
-        pattern = [25, 50, 75].map((y) =>
-          [25, 50, 75].map((x) => `<circle cx="${x}" cy="${y}" r="6" fill="${light}" opacity="0.55"/>`).join('')
-        ).join('');
-      } else if (motif === 'diamond') {
-        pattern = `<polygon points="50,16 84,50 50,84 16,50" fill="none" stroke="${dark}" stroke-width="6" opacity="0.55"/>
-                   <polygon points="50,34 66,50 50,66 34,50" fill="${light}" opacity="0.8"/>`;
-      } else if (motif === 'star') {
-        pattern = `<polygon points="50,14 59,40 86,40 64,56 72,83 50,67 28,83 36,56 14,40 41,40" fill="${light}" opacity="0.75"/>`;
-      } else if (motif === 'rings') {
-        pattern = `<circle cx="50" cy="50" r="30" fill="none" stroke="${light}" stroke-width="6" opacity="0.6"/>
-                   <circle cx="50" cy="50" r="15" fill="none" stroke="${light}" stroke-width="5" opacity="0.6"/>`;
-      } else if (motif === 'waves') {
-        pattern = [30, 50, 70].map((y) =>
-          `<path d="M8 ${y} Q 29 ${y - 13} 50 ${y} T 92 ${y}" fill="none" stroke="${dark}" stroke-width="6" stroke-linecap="round" opacity="0.55"/>`
-        ).join('');
+
+      if (motif === 'plain') {
+        // Solid glazed tile: only a soft sheen and the printed edge.
+        pattern = `<ellipse cx="34" cy="26" rx="30" ry="17" fill="#ffffff" opacity="0.10"/>`;
+      } else if (motif === 'filigree') {
+        // One quadrant of red scrollwork, rotated into all four corners,
+        // plus a central four-petal flower — as printed on the yellow tile.
+        const quadrant = `
+          <g fill="none" stroke="${dark}" stroke-width="3.6" stroke-linecap="round">
+            <path d="M37 27 a9.5 9.5 0 1 1 -9.5 -9.5 a6 6 0 1 0 6 6 a3.2 3.2 0 1 1 -3.2 -3.2"/>
+            <path d="M14 42 C22 35 31 34 39 40"/>
+            <path d="M42 14 C35 22 34 31 40 39"/>
+            <path d="M20 20 C25 15 31 13 37 15"/>
+          </g>
+          <circle cx="15" cy="15" r="3" fill="${dark}"/>
+          <polygon points="50,13 55,21 50,29 45,21" fill="${dark}"/>`;
+        pattern =
+          [0, 90, 180, 270]
+            .map((deg) => `<g transform="rotate(${deg} 50 50)">${quadrant}</g>`)
+            .join('') +
+          `<polygon points="${starPoints(50, 50, 4, 13, 5.5)}" fill="${dark}"/>
+           <circle cx="50" cy="50" r="3.4" fill="${bg}"/>
+           <circle cx="50" cy="50" r="1.7" fill="${dark}"/>`;
+      } else if (motif === 'rosette') {
+        // Teal lattice of eight-point rosettes on black.
+        const centers = [
+          [25, 25], [75, 25], [50, 50], [25, 75], [75, 75],
+          [0, 50], [100, 50], [50, 0], [50, 100],
+          [0, 0], [100, 0], [0, 100], [100, 100],
+        ];
+        const lattice = [];
+        for (let i = -100; i <= 100; i += 25) {
+          lattice.push(`<line x1="${i}" y1="0" x2="${i + 100}" y2="100"/>`);
+          lattice.push(`<line x1="${i + 100}" y1="0" x2="${i}" y2="100"/>`);
+        }
+        pattern =
+          `<g stroke="${light}" stroke-width="1.6" opacity="0.38">${lattice.join('')}</g>` +
+          centers
+            .map(([cx, cy]) => `
+              <circle cx="${cx}" cy="${cy}" r="11.5" fill="${bg}" stroke="${light}" stroke-width="2.2"/>
+              <polygon points="${starPoints(cx, cy, 8, 9, 4.2)}" fill="${light}" opacity="0.92"/>
+              <circle cx="${cx}" cy="${cy}" r="2.4" fill="${bg}"/>`)
+            .join('');
+      } else if (motif === 'star8') {
+        // Eight long teal petals on white, white gaps between them.
+        const petal = (deg, fill) =>
+          `<path d="M50 50 L39.5 31 L50 7 L60.5 31 Z" fill="${fill}"
+                 transform="rotate(${deg} 50 50)"/>`;
+        pattern =
+          [0, 90, 180, 270].map((d) => petal(d, light)).join('') +
+          [45, 135, 225, 315].map((d) => petal(d, dark)).join('') +
+          `<polygon points="${starPoints(50, 50, 8, 10, 6.5)}" fill="${dark}"/>
+           <circle cx="50" cy="50" r="3.6" fill="#f5f2e9"/>`;
       }
+
       return `<svg viewBox="0 0 100 100" class="block h-full w-full" aria-hidden="true" focusable="false">
                 <rect width="100" height="100" fill="${bg}"/>
-                <rect x="5" y="5" width="90" height="90" rx="7" fill="none" stroke="${dark}" stroke-width="3" opacity="0.65"/>
                 ${pattern}
+                <rect x="3.5" y="3.5" width="93" height="93" rx="6" fill="none"
+                      stroke="${motif === 'star8' ? '#c9c2ae' : dark}" stroke-width="2.4" opacity="0.55"/>
               </svg>`;
     }
 
