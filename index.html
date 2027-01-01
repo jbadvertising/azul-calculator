@@ -439,7 +439,10 @@
       </div>
     </header>
 
-    <!-- Layout: Physical 5x5 Wall Board + Compact Score Readout -->
+    <!-- Player tabs: one board/score per tracked player -->
+    <nav id="player-tabs" class="flex flex-wrap gap-2" aria-label="Tracked players"></nav>
+
+    <!-- Layout: Physical 5x5 Wall Board -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- ==================== PHYSICAL AZUL 5x5 WALL ==================== -->
       <section class="lg:col-span-12 azul-board rounded-2xl p-3 sm:p-5 overflow-hidden">
@@ -540,6 +543,28 @@
       <div class="lg:col-span-12">
         <p id="last-placement" class="min-h-5 text-center text-xs font-semibold text-sky-100/90"></p>
       </div>
+    </div>
+  </div>
+
+
+  <!-- New game: how many players' scores to track on this device -->
+  <div id="player-count-modal" style="display:none"
+       class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-sm rounded-2xl border-4 border-[#183d56] bg-[#efe9dc] p-5 shadow-2xl">
+      <h2 class="text-base font-black text-[#183d56]">Start a New Game</h2>
+      <p class="mt-1.5 text-sm leading-snug text-[#1e2d38]">
+        How many players' scores do you want to track on this device?
+      </p>
+      <div class="mt-4 grid grid-cols-4 gap-2">
+        <button type="button" data-player-count="1" class="player-count-btn rounded-xl border-2 border-[#183d56] bg-white py-3 text-lg font-black text-[#183d56] transition hover:bg-[#24597c] hover:text-white active:scale-95 cursor-pointer">1</button>
+        <button type="button" data-player-count="2" class="player-count-btn rounded-xl border-2 border-[#183d56] bg-white py-3 text-lg font-black text-[#183d56] transition hover:bg-[#24597c] hover:text-white active:scale-95 cursor-pointer">2</button>
+        <button type="button" data-player-count="3" class="player-count-btn rounded-xl border-2 border-[#183d56] bg-white py-3 text-lg font-black text-[#183d56] transition hover:bg-[#24597c] hover:text-white active:scale-95 cursor-pointer">3</button>
+        <button type="button" data-player-count="4" class="player-count-btn rounded-xl border-2 border-[#183d56] bg-white py-3 text-lg font-black text-[#183d56] transition hover:bg-[#24597c] hover:text-white active:scale-95 cursor-pointer">4</button>
+      </div>
+      <button id="btn-cancel-new-game" type="button"
+              class="mt-3 w-full rounded-lg bg-white py-2 text-xs font-bold text-[#5b4d38] border-2 border-[#b9a789] transition active:scale-[0.98] cursor-pointer">
+        Cancel — keep current game
+      </button>
     </div>
   </div>
 
@@ -749,12 +774,16 @@
        recorded rounds on every render, so correcting an earlier
        round keeps every later round exact. End-game bonuses are
        only added after the user taps End Game. */
+    const STORAGE_KEY_V4 = 'azul-calculator-v4';
     const STORAGE_KEY_V3 = 'azul-calculator-v3';
     const STORAGE_KEY_V2 = 'azul-calculator-v2';
     const freshState = () => ({
       completedRounds: [], currentTiles: [], floor: 0, ended: false,
+      finalizedFinalRound: false,
     });
-    let state = freshState();
+    // One independent board/score per tracked player on this device.
+    let app = { players: [freshState()], activePlayer: 0 };
+    let state = app.players[0];
     let lastClickedIdx = null;
     let roundNote = '';
     let confirmEndGame = false;
@@ -767,7 +796,7 @@
     }
 
     function save() {
-      try { localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(state)); } catch (e) { /* private mode */ }
+      try { localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(app)); } catch (e) { /* private mode */ }
     }
     const cleanTiles = (arr) =>
       Array.isArray(arr)
@@ -791,6 +820,26 @@
 
     function restore() {
       try {
+        const rawV4 = localStorage.getItem(STORAGE_KEY_V4);
+        if (rawV4) {
+          const s = JSON.parse(rawV4);
+          if (Array.isArray(s.players) && s.players.length >= 1) {
+            app.players = s.players.slice(0, 4).map((pl) => ({
+              completedRounds: cleanRounds(pl && pl.completedRounds),
+              currentTiles: cleanTiles(pl && pl.currentTiles),
+              floor: cleanFloor(pl && pl.floor),
+              ended: !!(pl && pl.ended),
+              finalizedFinalRound: !!(pl && pl.finalizedFinalRound),
+            }));
+            app.activePlayer = Math.min(
+              Math.max(0, s.activePlayer | 0), app.players.length - 1);
+            state = app.players[app.activePlayer];
+            for (const pl of app.players) {
+              const keep = state; state = pl; dedupeState(); state = keep;
+            }
+            return;
+          }
+        }
         const raw = localStorage.getItem(STORAGE_KEY_V3);
         if (raw) {
           const s = JSON.parse(raw);
@@ -824,6 +873,8 @@
         const s = JSON.parse(legacy);
         state.currentTiles = cleanTiles(s.order);
         state.floor = cleanFloor(s.floor);
+        app.players = [state];
+        app.activePlayer = 0;
       } catch (e) { /* corrupted save: start fresh */ }
     }
 
@@ -1100,8 +1151,15 @@
 
     $('btn-end-game').addEventListener('click', () => {
       if (state.ended) {
-        // Reopen for corrections; bonuses come back out of the score.
+        // Reopen for corrections; bonuses come back out of the score
+        // and the final round (tiles + floor line) is restored.
         state.ended = false;
+        if (state.finalizedFinalRound && state.completedRounds.length > 0) {
+          const last = state.completedRounds.pop();
+          state.currentTiles = last.tiles;
+          state.floor = last.floor;
+          state.finalizedFinalRound = false;
+        }
         confirmEndGame = false;
         roundNote = 'Game reopened. Bonuses are not in the score.';
         render();
@@ -1117,8 +1175,17 @@
         render();
         return;
       }
-      // Finalize: current round's placement and floor are already in
-      // the simulated score; bonuses are added only now, once.
+      // Finalize the current round first, exactly like Next Round:
+      // its tiles score top-to-bottom and its floor-line minus points
+      // are deducted (clamped at 0) and cleared. Only then are the
+      // end-game bonuses added, once.
+      state.completedRounds.push({
+        tiles: [...state.currentTiles],
+        floor: state.floor,
+      });
+      state.currentTiles = [];
+      state.floor = 0;
+      state.finalizedFinalRound = true;
       state.ended = true;
       confirmEndGame = false;
       lastClickedIdx = null;
@@ -1143,16 +1210,68 @@
     });
 
     $('btn-clear').addEventListener('click', () => {
-      state = freshState();
       closePanels();
+      $('player-count-modal').style.display = 'flex';
+    });
+    $('btn-cancel-new-game').addEventListener('click', () => {
+      $('player-count-modal').style.display = 'none';
+    });
+    document.querySelectorAll('.player-count-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const count = parseInt(btn.dataset.playerCount, 10);
+        app = {
+          players: Array.from({ length: count }, () => freshState()),
+          activePlayer: 0,
+        };
+        state = app.players[0];
+        lastClickedIdx = null;
+        roundNote = count > 1
+          ? `Tracking ${count} players on this device. Tap a tab to switch.`
+          : '';
+        confirmEndGame = false;
+        $('player-count-modal').style.display = 'none';
+        render();
+      });
+    });
+
+    function switchPlayer(i) {
+      if (i === app.activePlayer) return;
+      app.activePlayer = i;
+      state = app.players[i];
       lastClickedIdx = null;
       roundNote = '';
       confirmEndGame = false;
+      closePanels();
       render();
-    });
+    }
 
     /* ---------------- Render ---------------- */
+    function playerScore(pl) {
+      const sim = simulateRounds(0, pl.completedRounds, pl.currentTiles, pl.floor);
+      if (!pl.ended) return sim.scoreAfterFloor;
+      const tiles = new Set([
+        ...pl.completedRounds.flatMap((r) => r.tiles),
+        ...pl.currentTiles,
+      ]);
+      return sim.scoreAfterFloor + endGameBonuses(tiles).points;
+    }
+
     function render() {
+      const tabs = $('player-tabs');
+      tabs.innerHTML = '';
+      app.players.forEach((pl, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = i === app.activePlayer;
+        btn.className = isActive
+          ? 'rounded-full border-2 border-[#f2b441] bg-[#183d56] px-3.5 py-1.5 text-xs font-black text-white shadow cursor-pointer'
+          : 'rounded-full border-2 border-sky-100/40 bg-[#183d56]/60 px-3.5 py-1.5 text-xs font-bold text-sky-100/85 transition hover:bg-[#24597c] cursor-pointer';
+        btn.textContent = `Player ${i + 1} · ${playerScore(pl)}${pl.ended ? ' ✓' : ''}`;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.addEventListener('click', () => switchPlayer(i));
+        tabs.appendChild(btn);
+      });
+
       const placed = new Set(placedTiles());
       const bonuses = endGameBonuses(placed);
       const penalty = floorPenalty(state.floor);
