@@ -289,6 +289,49 @@
     .full-only-grid {
       display: none;
     }
+
+    /* Printed bonus panel cells */
+    .legend-cell {
+      width: 15px; height: 18px; flex: 1 1 0;
+      background: linear-gradient(180deg, #f7f4ec 0%, #e9e0cd 100%);
+      border: 1.5px solid #0e3a54; border-radius: 2px;
+    }
+    .legend-cells-v .legend-cell { width: 18px; height: 13px; flex: none; }
+    .legend-eq {
+      position: absolute; width: 24px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #f7f4ec 0%, #e9e0cd 100%);
+      border: 1.5px solid #0e3a54; border-radius: 2px;
+      color: #183d56; font-size: 12px; font-weight: 800; line-height: 1;
+    }
+    .legend-item.completed { outline: 2px solid #f2b441; outline-offset: 1px; }
+
+    /* Score track: cream cells, gold multiples of five, marker ring */
+    .track-row { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; }
+    .track-cell {
+      aspect-ratio: 1 / 1; min-width: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #f8f5ee 0%, #eae1cf 100%);
+      border: 1px solid #24597c; border-radius: 2px;
+      font-size: 7px; font-weight: 700; color: #183d56; line-height: 1;
+    }
+    @media (min-width: 640px) { .track-cell { font-size: 9px; } }
+    .track-cell.milestone {
+      background: linear-gradient(145deg, #f2b441 0%, #d98826 100%);
+      border-color: #8a4f12; color: #2b1804;
+    }
+    .track-cell.marker {
+      box-shadow: 0 0 0 2px #a32e1d inset, 0 0 0 1px #a32e1d;
+      background: #fff;
+    }
+    .floor-arch-ornament {
+      position: absolute; top: 3px; left: 50%; transform: translateX(-50%);
+      width: 9px; height: 9px; background: #7db9e8;
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      border: none; pointer-events: none;
+    }
+    .floor-slot.active .floor-arch-ornament { background: #ffe1a3; }
+
     /* Round-by-round-only elements */
     body.mode-full .round-only {
       display: none;
@@ -348,18 +391,7 @@
               <span>Score Track</span>
               <span>Current Total: <strong id="track-score-label" class="text-[#f2b441] text-xs">0</strong></span>
             </div>
-            <div class="grid grid-cols-10 gap-1">
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">10</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">20</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">30</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">40</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">50</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">60</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">70</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">80</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">90</div>
-              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">100</div>
-            </div>
+            <div id="score-track-grid" class="flex flex-col gap-[3px]" aria-hidden="true"></div>
           </div>
 
           <div class="flex items-center justify-between px-1">
@@ -373,7 +405,7 @@
 
           <div
             id="wall-container"
-            class="bg-[#d8cbb5]/65 border-2 border-[#b9a789] rounded-xl p-2 sm:p-3 shadow-inner flex items-stretch gap-1.5 sm:gap-2.5"
+            class="bg-[#d9c69c] border-2 border-[#b39b6d] rounded-xl p-2 sm:p-3 shadow-inner flex items-stretch gap-1.5 sm:gap-2.5"
           >
             <!-- Full Board Only: Row Transition Arrows with Brass Dots -->
             <div class="full-only-flex flex-col justify-around py-1 pr-0.5 select-none" aria-hidden="true">
@@ -422,33 +454,29 @@
               </button>
             </div>
 
-            <!-- Iconic Blue Bonus Legend Panel -->
-            <div class="sm:col-span-5 bonus-legend-panel rounded-xl p-2.5 text-white flex flex-col justify-between gap-2">
-              <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-100/90 text-center">
-                End-Game Bonuses
-              </div>
-              <div class="flex items-center justify-around gap-1.5">
-                <div id="legend-row" class="legend-item flex flex-col items-center gap-0.5 bg-[#124563] border border-sky-200/30 rounded-lg px-2 py-1.5 flex-1">
-                  <div class="flex gap-0.5">
-                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
-                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
-                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+            <!-- Blue bonus panel, laid out like the printed board:
+                 +2 row strip, +10 color cluster, +7 column strip -->
+            <div class="sm:col-span-5 bonus-legend-panel rounded-xl p-2.5 text-white">
+              <div class="flex gap-2">
+                <div class="flex flex-1 flex-col justify-between gap-2">
+                  <div id="legend-row" class="legend-item flex items-center gap-1 rounded-md px-1 py-1" title="+2 for each complete horizontal row">
+                    <svg viewBox="0 0 12 16" class="h-4 w-3 shrink-0" aria-hidden="true"><polygon points="1,1 11,8 1,15" fill="#0e3a54"/></svg>
+                    <span class="legend-cells flex flex-1 gap-[3px]"></span>
+                    <span class="milestone-badge rounded px-1.5 py-0.5 text-[11px] font-black">+2</span>
                   </div>
-                  <span class="milestone-badge text-[10px] font-black px-1.5 py-0.5 rounded">+2</span>
-                  <span class="text-[9px] text-sky-100/80 uppercase font-bold">Row</span>
-                </div>
-                <div id="legend-col" class="legend-item flex flex-col items-center gap-0.5 bg-[#124563] border border-sky-200/30 rounded-lg px-2 py-1.5 flex-1">
-                  <div class="flex flex-col gap-0.5">
-                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
-                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+                  <div id="legend-color" class="legend-item relative mx-auto h-[74px] w-[118px] rounded-md" title="+10 for each color with all five tiles placed">
+                    <span class="legend-eq" style="left:46px;top:0">=</span>
+                    <span class="legend-eq" style="left:14px;top:25px">=</span>
+                    <span class="legend-eq" style="right:14px;top:25px">=</span>
+                    <span class="legend-eq" style="left:30px;bottom:0">=</span>
+                    <span class="legend-eq" style="right:30px;bottom:0">=</span>
+                    <span class="milestone-badge absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-[11px] font-black">+10</span>
                   </div>
-                  <span class="milestone-badge text-[10px] font-black px-1.5 py-0.5 rounded">+7</span>
-                  <span class="text-[9px] text-sky-100/80 uppercase font-bold">Col</span>
                 </div>
-                <div id="legend-color" class="legend-item flex flex-col items-center gap-0.5 bg-[#124563] border border-sky-200/30 rounded-lg px-2 py-1.5 flex-1">
-                  <div class="w-3.5 h-3.5 rounded-sm bg-gradient-to-tr from-sky-300 via-yellow-300 to-rose-300 border border-white/50"></div>
-                  <span class="milestone-badge text-[10px] font-black px-1.5 py-0.5 rounded">+10</span>
-                  <span class="text-[9px] text-sky-100/80 uppercase font-bold">Set</span>
+                <div id="legend-col" class="legend-item flex flex-col items-center gap-1 rounded-md px-1 py-1" title="+7 for each complete vertical column">
+                  <svg viewBox="0 0 16 12" class="h-3 w-4 shrink-0" aria-hidden="true"><polygon points="1,1 15,1 8,11" fill="#0e3a54"/></svg>
+                  <span class="legend-cells-v flex flex-col gap-[3px]"></span>
+                  <span class="milestone-badge rounded px-1.5 py-0.5 text-[11px] font-black">+7</span>
                 </div>
               </div>
             </div>
@@ -560,11 +588,11 @@
        one step right on each row down.
        --------------------------------------------------------------- */
     const COLORS = [
-      { id: 'blue',   name: 'Blue',       bg: '#2563a8', dark: '#174a7d', light: '#5b93c9', motif: 'plain' },
-      { id: 'yellow', name: 'Yellow',     bg: '#efb01f', dark: '#c0391f', light: '#f7cf5e', motif: 'filigree' },
-      { id: 'red',    name: 'Red',        bg: '#d64533', dark: '#a82c1e', light: '#ef7d68', motif: 'plain' },
+      { id: 'blue',   name: 'Blue',       bg: '#2f6da8', dark: '#174a7d', light: '#5b93c9', motif: 'plain' },
+      { id: 'yellow', name: 'Yellow',     bg: '#eeb111', dark: '#cf451f', light: '#f7cf5e', motif: 'filigree' },
+      { id: 'red',    name: 'Red',        bg: '#dc4a38', dark: '#a82c1e', light: '#ef7d68', motif: 'plain' },
       { id: 'black',  name: 'Black',      bg: '#11161c', dark: '#05080b', light: '#2e8b99', motif: 'rosette' },
-      { id: 'teal',   name: 'Light Blue', bg: '#f5f2e9', dark: '#2f7f96', light: '#45a7bc', motif: 'star8' },
+      { id: 'teal',   name: 'Light Blue', bg: '#f5f2e9', dark: '#4399ad', light: '#4399ad', motif: 'star8' },
     ];
     // WALL[row][col] = index into COLORS
     const WALL = Array.from({ length: 5 }, (_, r) =>
@@ -686,13 +714,15 @@
     }
 
     /* ---------------- Tile artwork ----------------
-       Drawn to match the printed player board:
-       - Blue and Red: plain solid ceramic, no motif.
-       - Yellow: red symmetrical filigree scrollwork.
-       - Black: teal geometric rosette lattice.
-       - Light Blue: teal eight-point star on a white tile. */
+       Drawn from the printed player board:
+       - Blue and Red: plain matte ceramic with a bevel, no motif.
+       - Yellow: bold red filigree — four corner scroll motifs with
+         spiky leaves, tiny four-point star in the center.
+       - Black: black circular medallions over a teal lattice, each
+         medallion holding a small teal rosette.
+       - Light Blue: eight uniform teal petals on white, small teal
+         triangles in the corners. */
 
-    // Points for an n-point star polygon centered at (cx, cy).
     function starPoints(cx, cy, points, outer, inner, rotateDeg = -90) {
       const pts = [];
       for (let i = 0; i < points * 2; i++) {
@@ -708,64 +738,79 @@
       let pattern = '';
 
       if (motif === 'plain') {
-        // Solid glazed tile: only a soft sheen and the printed edge.
-        pattern = `<ellipse cx="34" cy="26" rx="30" ry="17" fill="#ffffff" opacity="0.10"/>`;
+        // Matte glaze: faint mottling and a bevel, no gloss oval.
+        pattern = `
+          <circle cx="26" cy="72" r="13" fill="${dark}" opacity="0.16"/>
+          <circle cx="76" cy="30" r="10" fill="${dark}" opacity="0.12"/>
+          <circle cx="62" cy="82" r="7" fill="${dark}" opacity="0.14"/>
+          <circle cx="34" cy="24" r="6" fill="#ffffff" opacity="0.10"/>`;
       } else if (motif === 'filigree') {
-        // One quadrant of red scrollwork, rotated into all four corners,
-        // plus a central four-petal flower — as printed on the yellow tile.
-        const quadrant = `
-          <g fill="none" stroke="${dark}" stroke-width="3.6" stroke-linecap="round">
-            <path d="M37 27 a9.5 9.5 0 1 1 -9.5 -9.5 a6 6 0 1 0 6 6 a3.2 3.2 0 1 1 -3.2 -3.2"/>
-            <path d="M14 42 C22 35 31 34 39 40"/>
-            <path d="M42 14 C35 22 34 31 40 39"/>
-            <path d="M20 20 C25 15 31 13 37 15"/>
+        // One corner motif rotated into all four corners. Each has two
+        // spiral curls joined by a spiky leaf branch reaching the corner.
+        const corner = `
+          <g fill="none" stroke="${dark}" stroke-width="4.6" stroke-linecap="round">
+            <path d="M40 24 a9 9 0 1 1 -9 -9 a5.6 5.6 0 1 0 5.6 5.6 a2.8 2.8 0 1 1 -2.8 -2.8"/>
+            <path d="M24 40 a9 9 0 1 0 -9 -9 a5.6 5.6 0 1 1 5.6 5.6 a2.8 2.8 0 1 0 -2.8 -2.8"/>
+            <path d="M13 13 C20 22 27 29 37 37"/>
           </g>
-          <circle cx="15" cy="15" r="3" fill="${dark}"/>
-          <polygon points="50,13 55,21 50,29 45,21" fill="${dark}"/>`;
+          <g fill="${dark}">
+            <polygon points="8,8 20,11 12,15 21,19 13,21 16,29 10,20 6,27 8,17 2,20 7,13"/>
+            <polygon points="50,7 53.5,13 50,19 46.5,13"/>
+            <circle cx="41" cy="41" r="2.6"/>
+          </g>`;
         pattern =
           [0, 90, 180, 270]
-            .map((deg) => `<g transform="rotate(${deg} 50 50)">${quadrant}</g>`)
+            .map((deg) => `<g transform="rotate(${deg} 50 50)">${corner}</g>`)
             .join('') +
-          `<polygon points="${starPoints(50, 50, 4, 13, 5.5)}" fill="${dark}"/>
-           <circle cx="50" cy="50" r="3.4" fill="${bg}"/>
-           <circle cx="50" cy="50" r="1.7" fill="${dark}"/>`;
+          `<polygon points="${starPoints(50, 50, 4, 8.5, 3.2)}" fill="${dark}"/>`;
       } else if (motif === 'rosette') {
-        // Teal lattice of eight-point rosettes on black.
-        const centers = [
-          [25, 25], [75, 25], [50, 50], [25, 75], [75, 75],
-          [0, 50], [100, 50], [50, 0], [50, 100],
-          [0, 0], [100, 0], [0, 100], [100, 100],
+        // Teal lattice ground, black medallions in offset rows, each
+        // medallion holding a small teal eight-petal rosette.
+        const rows = [
+          { y: 16, xs: [26, 74] },
+          { y: 50, xs: [2, 50, 98] },
+          { y: 84, xs: [26, 74] },
         ];
         const lattice = [];
-        for (let i = -100; i <= 100; i += 25) {
+        for (let i = -100; i <= 100; i += 16.7) {
           lattice.push(`<line x1="${i}" y1="0" x2="${i + 100}" y2="100"/>`);
           lattice.push(`<line x1="${i + 100}" y1="0" x2="${i}" y2="100"/>`);
         }
+        const medallion = (cx, cy) => `
+          <circle cx="${cx}" cy="${cy}" r="17" fill="#0b0f13"/>
+          <polygon points="${starPoints(cx, cy, 8, 8.6, 4.6)}" fill="${light}"/>
+          <circle cx="${cx}" cy="${cy}" r="2.6" fill="#0b0f13"/>
+          ${[0, 45, 90, 135, 180, 225, 270, 315]
+            .map((deg) => {
+              const a = (deg * Math.PI) / 180;
+              return `<circle cx="${(cx + 12.4 * Math.cos(a)).toFixed(1)}" cy="${(cy + 12.4 * Math.sin(a)).toFixed(1)}" r="1.7" fill="${light}" opacity="0.85"/>`;
+            })
+            .join('')}`;
         pattern =
-          `<g stroke="${light}" stroke-width="1.6" opacity="0.38">${lattice.join('')}</g>` +
-          centers
-            .map(([cx, cy]) => `
-              <circle cx="${cx}" cy="${cy}" r="11.5" fill="${bg}" stroke="${light}" stroke-width="2.2"/>
-              <polygon points="${starPoints(cx, cy, 8, 9, 4.2)}" fill="${light}" opacity="0.92"/>
-              <circle cx="${cx}" cy="${cy}" r="2.4" fill="${bg}"/>`)
-            .join('');
+          `<rect width="100" height="100" fill="#175e6b"/>
+           <g stroke="#0b0f13" stroke-width="2.4" opacity="0.75">${lattice.join('')}</g>` +
+          rows.map((row) => row.xs.map((x) => medallion(x, row.y)).join('')).join('');
       } else if (motif === 'star8') {
-        // Eight long teal petals on white, white gaps between them.
-        const petal = (deg, fill) =>
-          `<path d="M50 50 L39.5 31 L50 7 L60.5 31 Z" fill="${fill}"
+        // Eight uniform teal petals with white gaps, corner triangles.
+        const petal = (deg) =>
+          `<path d="M50 47 L40 29 L50 11 L60 29 Z" fill="${dark}"
                  transform="rotate(${deg} 50 50)"/>`;
+        const cornerTri = (deg) =>
+          `<polygon points="0,0 17,0 0,17" fill="${dark}" opacity="0.9"
+                    transform="rotate(${deg} 50 50)"/>`;
         pattern =
-          [0, 90, 180, 270].map((d) => petal(d, light)).join('') +
-          [45, 135, 225, 315].map((d) => petal(d, dark)).join('') +
-          `<polygon points="${starPoints(50, 50, 8, 10, 6.5)}" fill="${dark}"/>
-           <circle cx="50" cy="50" r="3.6" fill="#f5f2e9"/>`;
+          [0, 45, 90, 135, 180, 225, 270, 315].map(petal).join('') +
+          [0, 90, 180, 270].map(cornerTri).join('') +
+          `<polygon points="${starPoints(50, 50, 8, 7.5, 5.4)}" fill="#f5f2e9"/>`;
       }
 
+      // Bevel: light top/left edge, dark bottom/right edge, like the
+      // printed tiles sitting in their wall spaces.
       return `<svg viewBox="0 0 100 100" class="block h-full w-full" aria-hidden="true" focusable="false">
                 <rect width="100" height="100" fill="${bg}"/>
                 ${pattern}
-                <rect x="3.5" y="3.5" width="93" height="93" rx="6" fill="none"
-                      stroke="${motif === 'star8' ? '#c9c2ae' : dark}" stroke-width="2.4" opacity="0.55"/>
+                <path d="M1.5 98.5 V1.5 H98.5" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.28"/>
+                <path d="M1.5 98.5 H98.5 V1.5" fill="none" stroke="#000000" stroke-width="3" opacity="0.22"/>
               </svg>`;
     }
 
@@ -795,7 +840,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'floor-slot';
-      btn.innerHTML = `<span class="floor-label flex h-full items-end justify-center pb-1 text-xs font-extrabold text-[#183d56]">${value}</span>`;
+      btn.innerHTML = `<span class="floor-arch-ornament"></span><span class="floor-label flex h-full items-start justify-center pt-4 text-xs font-extrabold text-[#183d56]">${value}</span>`;
       btn.addEventListener('click', () => {
         // Clicking the last filled slot empties it; any other slot fills up to it.
         state.floor = state.floor === i + 1 ? i : i + 1;
@@ -804,6 +849,40 @@
       floorGrid.appendChild(btn);
       floorButtons.push(btn);
     });
+
+
+    // Bonus panel cells: five cream squares in the row and column strips.
+    document.querySelectorAll('.legend-cells, .legend-cells-v').forEach((strip) => {
+      for (let i = 0; i < 5; i++) {
+        const cell = document.createElement('span');
+        cell.className = 'legend-cell';
+        strip.appendChild(cell);
+      }
+    });
+
+    // Score track: 0-100 in five rows of twenty, gold at multiples of
+    // five, exactly as printed. The marker ring follows the total.
+    const trackCells = [];
+    (() => {
+      const grid = $('score-track-grid');
+      for (let row = 0; row < 5; row++) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'track-row';
+        // First row carries the extra 0 space: 0-20, then 21-40, ...
+        const start = row === 0 ? 0 : row * 20 + 1;
+        const count = row === 0 ? 21 : 20;
+        if (row === 0) rowEl.style.gridTemplateColumns = 'repeat(21, 1fr)';
+        for (let col = 0; col < count; col++) {
+          const n = start + col;
+          const cell = document.createElement('span');
+          cell.className = 'track-cell' + (n % 5 === 0 ? ' milestone' : '');
+          cell.textContent = n % 5 === 0 ? String(n) : '';
+          rowEl.appendChild(cell);
+          trackCells[n] = cell;
+        }
+        grid.appendChild(rowEl);
+      }
+    })();
 
     /* ---------------- Actions ---------------- */
     function toggleTile(idx, btn) {
@@ -959,6 +1038,9 @@
 
       $('selected-count').textContent = String(state.order.length);
       $('track-score-label').textContent = String(total);
+      trackCells.forEach((cell, n) => {
+        if (cell) cell.classList.toggle('marker', n === Math.min(100, total));
+      });
       $('floor-penalty-label').textContent = String(penalty);
       $('bd-base').textContent = String(state.base);
       $('bd-tile-score').textContent = String(placement);
