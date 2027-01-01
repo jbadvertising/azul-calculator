@@ -93,9 +93,7 @@
       border-radius: 6px;
       overflow: hidden;
       transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.16s ease,
-        filter 0.16s ease,
-        opacity 0.16s ease;
+        box-shadow 0.16s ease;
       touch-action: manipulation;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
@@ -1030,6 +1028,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'azul-tile unselected';
+        btn.style.backgroundColor = color.bg;
         btn.innerHTML = tileSvg(color);
         btn.dataset.idx = String(idx);
         btn.addEventListener('click', () => toggleTile(idx, btn));
@@ -1133,6 +1132,9 @@
         0, state.completedRounds, state.currentTiles, state.floor);
       state.currentTiles.push(idx);
       lastClickedIdx = idx;
+      lastClickDelta =
+        simulateRounds(0, state.completedRounds, state.currentTiles, state.floor)
+          .placementTotal - simBefore.placementTotal;
       render();
       // Badge shows how much this click raised the score. Tiles score
       // top-to-bottom within a round regardless of click order, so
@@ -1140,8 +1142,7 @@
       // more than that tile's own placement points (the tile below
       // retroactively gains its vertical run).
       const sim = simulateRounds(0, state.completedRounds, state.currentTiles, state.floor);
-      const delta = sim.placementTotal - simBefore.placementTotal;
-      lastClickDelta = delta;
+      const delta = lastClickDelta;
       const others = new Set(sim.placed);
       others.delete(idx);
       flashScoredTiles(idx, others);
