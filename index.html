@@ -519,6 +519,12 @@
             />
             <p id="base-help" class="mt-1.5 text-[11px] leading-snug text-[#5b4d38]"></p>
             <label class="full-only mt-2 flex cursor-pointer items-start gap-2 text-[11px] font-semibold leading-snug text-[#183d56]">
+              <input id="count-placement-checkbox" type="checkbox" checked class="mt-0.5 h-4 w-4 shrink-0 accent-[#24597c]" />
+              <span>Count tile placement points from my clicks
+                <span class="font-normal text-[#5b4d38]">(score climbs as you click tiles, in click order. Untick only if the score above already includes every placement point.)</span>
+              </span>
+            </label>
+            <label id="floor-deducted-label" class="full-only mt-2 flex cursor-pointer items-start gap-2 text-[11px] font-semibold leading-snug text-[#183d56]">
               <input id="floor-deducted-checkbox" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#24597c]" />
               <span>My base score already has the final floor line deducted
                 <span class="font-normal text-[#5b4d38]">(score-track total after the final round's floor penalty, before bonuses — the floor line below will be ignored)</span>
@@ -531,8 +537,8 @@
               <span id="bd-base-label">Base score</span>
               <span id="bd-base" class="font-bold text-[#183d56]">0</span>
             </div>
-            <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Tile Placement Points <span class="text-[#5b4d38]">(all rounds)</span></span>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span id="bd-tile-label">Tile Placement Points</span>
               <span id="bd-tile-score" class="font-bold text-[#183d56]">0</span>
             </div>
             <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
@@ -788,7 +794,7 @@
        state between modes was a double-counting trap. */
     const STORAGE_KEY_V2 = 'azul-calculator-v2';
     const freshRound = () => ({ base: 0, completedRounds: [], currentTiles: [], floor: 0 });
-    const freshFull = () => ({ base: 0, order: [], floor: 0, floorAlreadyDeducted: false });
+    const freshFull = () => ({ base: 0, order: [], floor: 0, floorAlreadyDeducted: false, countPlacement: true });
     const state = { mode: 'round', round: freshRound(), full: freshFull() };
     let lastClickedIdx = null;
     let roundNote = '';
@@ -839,6 +845,7 @@
             state.full.floor = cleanFloor(s.full.floor);
             state.full.order = cleanTiles(s.full.order);
             state.full.floorAlreadyDeducted = s.full.floorAlreadyDeducted === true;
+            state.full.countPlacement = s.full.countPlacement !== false;
           }
           return;
         }
@@ -995,7 +1002,7 @@
       btn.addEventListener('click', () => {
         // Clicking the last filled slot empties it; any other slot fills up to it.
         const a = active();
-        if (state.mode === 'full' && state.full.floorAlreadyDeducted) return;
+        if (state.mode === 'full' && !state.full.countPlacement && state.full.floorAlreadyDeducted) return;
         a.floor = a.floor === i + 1 ? i : i + 1;
         render();
       });
@@ -1042,10 +1049,21 @@
       roundNote = '';
       if (state.mode === 'full') {
         const at = state.full.order.indexOf(idx);
-        if (at >= 0) state.full.order.splice(at, 1);
-        else state.full.order.push(idx);
-        lastClickedIdx = null;
-        render();
+        if (at >= 0) {
+          state.full.order.splice(at, 1);
+          lastClickedIdx = null;
+          render();
+        } else {
+          const before = new Set(state.full.order);
+          const { points } = placementPoints(idx, before);
+          state.full.order.push(idx);
+          lastClickedIdx = idx;
+          render();
+          if (state.full.countPlacement) {
+            flashScoredTiles(idx, before);
+            floatScore(btn, points);
+          }
+        }
         return;
       }
       // Round-by-Round: new tiles belong to the current round. Removing
@@ -1128,6 +1146,10 @@
       render(false);
     });
 
+    $('count-placement-checkbox').addEventListener('change', (e) => {
+      state.full.countPlacement = e.target.checked;
+      render();
+    });
     $('floor-deducted-checkbox').addEventListener('change', (e) => {
       state.full.floorAlreadyDeducted = e.target.checked;
       render();
@@ -1191,12 +1213,14 @@
              'End Round. Placement points are added, the floor penalty ' +
              'is deducted (never below 0), and the score carries forward. ' +
              'The +2/+7/+10 bonuses are added only once, after the game ends.',
-      full: 'Recreate your finished wall (click order doesn\u2019t matter). ' +
-            'Final round order: placement points first, then the floor ' +
-            'line is deducted (never below 0; starting-player marker ' +
-            'counts as a floor tile), then the +2/+7/+10 bonuses are ' +
-            'added once. Colored wall side only — the gray variant ' +
-            'isn\u2019t modeled.',
+      full: 'Click the tiles on your finished wall and watch the score ' +
+            'climb: placement points are counted in click order, then ' +
+            'the final floor line is deducted (never below 0; ' +
+            'starting-player marker counts as a floor tile), then the ' +
+            '+2/+7/+10 bonuses are added once. For exact placement ' +
+            'points, click tiles in the order they were placed; ' +
+            'Round-by-Round tracks that automatically. Colored wall ' +
+            'side only.',
     };
 
     function render(syncBaseInput = true) {
@@ -1209,8 +1233,12 @@
       let total;          // big number
       let trackTotal;     // score-track marker
       let sim = null;
+      let fullPlacement = 0;
       if (full) {
-        total = fullFinalTotal(a.base, a.floor, bonuses.points, a.floorAlreadyDeducted);
+        fullPlacement = tilePlacementTotal(a.order).total;
+        total = a.countPlacement
+          ? Math.max(0, a.base + fullPlacement + penalty) + bonuses.points
+          : fullFinalTotal(a.base, a.floor, bonuses.points, a.floorAlreadyDeducted);
         trackTotal = total;
       } else {
         sim = simulateRounds(a.base, a.completedRounds, a.currentTiles, a.floor);
@@ -1232,24 +1260,38 @@
         : 'Score at End of This Round (bonuses not yet added)';
       $('track-score-caption').textContent = full ? 'Final Total' : 'Score';
       $('base-input-label').textContent = full
-        ? 'Score Before End-Game Bonuses'
+        ? (a.countPlacement
+            ? 'Previous Score Before These Tiles'
+            : 'Score Before End-Game Bonuses')
         : 'Base / Previous Score';
-      $('bd-base-label').textContent = full
+      $('bd-base-label').textContent = full && !a.countPlacement
         ? 'Score before bonuses'
         : 'Base score';
+      $('bd-tile-label').textContent = full
+        ? (a.countPlacement
+            ? 'Tile Placement Points (from your clicks)'
+            : 'Tile Placement Points (already in base — not added)')
+        : 'Tile Placement Points (all rounds)';
+      $('count-placement-checkbox').checked = state.full.countPlacement;
+      $('floor-deducted-label').style.display =
+        full && a.countPlacement ? 'none' : '';
       $('bd-floor-label').textContent =
-        full && a.floorAlreadyDeducted
+        full && !a.countPlacement && a.floorAlreadyDeducted
           ? 'Floor Line (already deducted in base — ignored)'
           : 'Floor Line (final round)';
       $('floor-deducted-checkbox').checked = state.full.floorAlreadyDeducted;
       $('floor-wrap').style.opacity =
-        full && a.floorAlreadyDeducted ? '0.45' : '';
+        full && !a.countPlacement && a.floorAlreadyDeducted ? '0.45' : '';
       $('base-help').textContent = full
-        ? 'Your score after the final round\u2019s tile-placement points, ' +
-          'before the +2/+7/+10 bonuses. Placement points are already ' +
-          'in it, so they aren\u2019t added again — a finished wall alone ' +
-          'can\u2019t reconstruct them. Unless you tick the box below, ' +
-          'this must also be before the final floor deduction.'
+        ? (a.countPlacement
+            ? 'Usually leave at 0 and just click your tiles — placement ' +
+              'points, final floor line, and end-game bonuses are added ' +
+              'for you. Only enter a score here for points earned before ' +
+              'the tiles you click.'
+            : 'Your score after the final round\u2019s tile-placement ' +
+              'points, before the +2/+7/+10 bonuses. Unless you tick ' +
+              'the floor box below, this must also be before the final ' +
+              'floor deduction.')
         : 'Your score before the first tracked round (usually 0). ' +
           'Start tracking from an empty wall, or set this to your score ' +
           'before any tiles you click here, or they will count twice.';
@@ -1283,8 +1325,9 @@
       });
       $('floor-penalty-label').textContent = String(penalty);
       $('bd-base').textContent = String(a.base);
+      $('bd-tile-score').textContent = String(
+        full ? fullPlacement : sim.placementTotal);
       if (sim) {
-        $('bd-tile-score').textContent = String(sim.placementTotal);
         $('bd-round-placement').textContent = `+${sim.currentPlacement}`;
         $('bd-floor-applied').textContent =
           sim.floorDeducted ? `-${sim.floorDeducted}` : '0';
@@ -1298,15 +1341,20 @@
       $('bd-colors-pts').textContent = `+${bonuses.colors * 10}`;
       $('bd-bonus-subtotal').textContent = `+${bonuses.points}`;
       $('bd-floor').textContent =
-        full && a.floorAlreadyDeducted ? 'ignored' : String(penalty);
+        full && !a.countPlacement && a.floorAlreadyDeducted ? 'ignored' : String(penalty);
       $('bd-total').textContent = String(total);
 
       if (full) {
-        $('last-placement').textContent = bonuses.rows === 0
+        const lastNote = a.countPlacement && lastClickedIdx !== null &&
+          a.order.includes(lastClickedIdx)
+          ? `Last tile: +${placementPoints(lastClickedIdx,
+              new Set(a.order.slice(0, a.order.indexOf(lastClickedIdx)))).points}. `
+          : '';
+        $('last-placement').textContent = lastNote + (bonuses.rows === 0
           ? 'No complete row yet \u2014 the game ends only after a round ' +
             'where someone completes one, so this is a preview.'
           : `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.` +
-            (total > 100 ? ' Score track marker stops at 100; the number above is the real total.' : '');
+            (total > 100 ? ' Score track marker stops at 100; the number above is the real total.' : ''));
       } else if (roundNote) {
         $('last-placement').textContent = roundNote;
       } else if (lastClickedIdx !== null && sim.perTile.has(lastClickedIdx)) {
