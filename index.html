@@ -525,6 +525,9 @@
               <span>Tile Placement Points</span>
               <span id="bd-tile-score" class="font-bold text-[#183d56]">0</span>
             </div>
+            <div class="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-[#24597c]">
+              End-game bonuses — added only when the game ends
+            </div>
             <div class="flex justify-between py-1 border-b border-[#c9bba0]">
               <span>Rows (<span id="bd-rows-count">0</span> × 2)</span>
               <span id="bd-rows-pts" class="font-bold text-[#183d56]">+0</span>
@@ -537,8 +540,12 @@
               <span>Color Sets (<span id="bd-colors-count">0</span> × 10)</span>
               <span id="bd-colors-pts" class="font-bold text-[#183d56]">+0</span>
             </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span class="font-semibold">Bonus subtotal</span>
+              <span id="bd-bonus-subtotal" class="font-bold text-[#183d56]">+0</span>
+            </div>
             <div class="full-only-flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Floor Line</span>
+              <span>Floor Line (final round)</span>
               <span id="bd-floor" class="font-bold text-[#a32e1d]">0</span>
             </div>
           </div>
@@ -549,6 +556,7 @@
             </div>
             <div id="bd-total" class="font-serif text-4xl font-black leading-tight text-[#f2b441]">0</div>
             <div id="last-placement" class="min-h-4 text-[11px] font-semibold text-sky-100/90"></div>
+            <div id="projected-total" class="round-only mt-1 border-t border-sky-100/25 pt-1.5 text-[11px] font-semibold text-sky-100/90"></div>
           </div>
 
           <div class="mt-4 grid grid-cols-2 gap-2">
@@ -985,7 +993,7 @@
              'top row to the bottom \u2014 that is the order they score in, ' +
              'and placement points depend on it. Floor-line penalties ' +
              'aren\u2019t counted in this mode, and bonuses are only added ' +
-             'at the end of the game, so the total is a preview.',
+             'at the end of the game, so they are shown separately and are not in the current score.',
       full: 'Recreate your finished wall (click order doesn\u2019t matter) ' +
             'and enter your score-track total before end-game bonuses. ' +
             'Mark any final floor-line tiles not yet deducted \u2014 the ' +
@@ -1003,9 +1011,13 @@
       // In Full Board mode the base score already contains every
       // placement point, so only bonuses and the floor line adjust it.
       // Adding placement points again would double-count them.
+      // Per the rulebook, +2/+7/+10 bonuses are scored once, after the
+      // game ends. So the Round-by-Round total is base + placement only;
+      // bonuses earned so far are shown separately as a projection.
+      // Full Board is the end of the game, so its total includes them.
       const total = full
         ? finalTotal(state.base, state.floor, bonuses.points)
-        : state.base + placement + bonuses.points;
+        : state.base + placement;
 
       document.body.classList.toggle('mode-full', full);
       $('btn-mode-round').classList.toggle('active', !full);
@@ -1017,9 +1029,8 @@
         : 'Round-by-Round — Placement Points';
       $('mode-help').textContent = HELP[state.mode];
       $('total-label').textContent = full
-        ? 'Final Total'
-        : (state.base > 0 ? 'Base + Placement + Bonuses So Far'
-                          : 'Placement + Bonuses So Far');
+        ? 'Final Total (bonuses included)'
+        : 'Current Score (bonuses not yet added)';
       $('base-help').textContent = full
         ? 'Your score-track total before end-game bonuses. It already ' +
           'includes tile-placement points, so those aren\u2019t added again here.'
@@ -1062,7 +1073,11 @@
       $('bd-cols-pts').textContent = `+${bonuses.cols * 7}`;
       $('bd-colors-count').textContent = String(bonuses.colors);
       $('bd-colors-pts').textContent = `+${bonuses.colors * 10}`;
+      $('bd-bonus-subtotal').textContent = `+${bonuses.points}`;
       $('bd-floor').textContent = String(penalty);
+      $('projected-total').textContent =
+        `If the game ended now: +${bonuses.points} end-game bonuses ` +
+        `\u2192 ${total + bonuses.points} (before any final floor penalty)`;
       $('bd-total').textContent = String(total);
       $('last-placement').textContent = full
         ? (bonuses.rows === 0
