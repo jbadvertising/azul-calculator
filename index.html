@@ -1297,7 +1297,8 @@
       $('bd-colors-count').textContent = String(bonuses.colors);
       $('bd-colors-pts').textContent = `+${bonuses.colors * 10}`;
       $('bd-bonus-subtotal').textContent = `+${bonuses.points}`;
-      $('bd-floor').textContent = String(penalty);
+      $('bd-floor').textContent =
+        full && a.floorAlreadyDeducted ? 'ignored' : String(penalty);
       $('bd-total').textContent = String(total);
 
       if (full) {
