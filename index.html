@@ -316,7 +316,7 @@
 </head>
 <body class="p-3 sm:p-6 flex flex-col items-center justify-center text-slate-900">
   <!-- Main Responsive Container -->
-  <div class="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5">
+  <div class="w-full max-w-3xl mx-auto flex flex-col gap-4 sm:gap-5">
     <!-- Title: real Azul logo top-left, explainer behind info button -->
     <header class="relative text-slate-100">
       <div class="flex items-start justify-between gap-3">
@@ -326,6 +326,7 @@
             Score<br />Tracker
           </p>
         </div>
+        <div class="flex shrink-0 items-center gap-2">
         <button
           id="btn-info"
           type="button"
@@ -334,6 +335,19 @@
           aria-controls="info-tooltip"
           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-sky-100/50 bg-[#183d56]/90 text-base font-black text-sky-100 shadow transition hover:bg-[#24597c] active:scale-95 cursor-pointer"
         >i</button>
+        <button
+          id="btn-menu"
+          type="button"
+          aria-label="Score breakdown and game options"
+          aria-expanded="false"
+          aria-controls="kebab-menu"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-sky-100/50 bg-[#183d56]/90 text-sky-100 shadow transition hover:bg-[#24597c] active:scale-95 cursor-pointer"
+        >
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/>
+          </svg>
+        </button>
+        </div>
       </div>
       <div
         id="info-tooltip"
@@ -345,15 +359,90 @@
         the wall (any order &mdash; they score top-to-bottom, as in the
         real game), mark that round's floor line, then tap End Round.
         Placement points are added and the floor penalty deducted
-        (never below 0) each round. Bonuses (+2 rows, +7 columns,
-        +10 colors) are not added until you tap End Game.
+        (never below 0) each round. End-game bonuses (+2 per complete
+        row, +7 per complete column, +10 per complete color) are
+        calculated only when you tap End Game &mdash; they are not in
+        the running score. The score track at the top shows your
+        current score; the &#8942; menu shows how it is calculated.
+      </div>
+
+      <div
+        id="kebab-menu"
+        style="display:none"
+        class="absolute right-0 top-12 z-30 w-80 max-w-[88vw] rounded-xl border-4 border-[#183d56] bg-[#efe9dc] p-4 text-left shadow-2xl"
+      >
+        <h2 class="mb-2 text-xs font-extrabold uppercase tracking-widest text-[#183d56]">
+          How Your Score Is Calculated
+        </h2>
+          <div class="space-y-2 text-sm text-[#1e2d38]">
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span id="bd-tile-label">Tile Placement Points</span>
+              <span id="bd-tile-score" class="font-bold text-[#183d56]">0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>This Round's Placement</span>
+              <span id="bd-round-placement" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Floor Penalties Already Deducted</span>
+              <span id="bd-floor-applied" class="font-bold text-[#a32e1d]">0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>This Round's Floor Line</span>
+              <span id="bd-floor-current" class="font-bold text-[#a32e1d]">0</span>
+            </div>
+            <div id="bonus-breakdown" style="display:none">
+            <div class="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-[#24597c]">
+              End-game bonuses
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Rows (<span id="bd-rows-count">0</span> × 2)</span>
+              <span id="bd-rows-pts" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Columns (<span id="bd-cols-count">0</span> × 7)</span>
+              <span id="bd-cols-pts" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Color Sets (<span id="bd-colors-count">0</span> × 10)</span>
+              <span id="bd-colors-pts" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span class="font-semibold">Bonus subtotal</span>
+              <span id="bd-bonus-subtotal" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            </div>
+          </div>
+
+
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <button
+              id="btn-undo"
+              type="button"
+              class="rounded-lg bg-white hover:bg-[#f7f4ec] active:scale-[0.98] text-[#183d56] font-bold py-2 px-2 text-xs border-2 border-[#b9a789] shadow-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Undo Last Tile
+            </button>
+            <button
+              id="btn-clear"
+              type="button"
+              class="rounded-lg bg-white hover:bg-[#f7f4ec] active:scale-[0.98] text-[#a32e1d] font-bold py-2 px-2 text-xs border-2 border-[#b9a789] shadow-sm transition cursor-pointer"
+            >
+              New Game (Clear All)
+            </button>
+          </div>
+
+        <p class="mt-3 text-[11px] leading-snug text-[#5b4d38]">
+          Click a placed tile again to remove it. Your board is saved on
+          this device, so a refresh won't lose it.
+        </p>
       </div>
     </header>
 
     <!-- Layout: Physical 5x5 Wall Board + Compact Score Readout -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- ==================== PHYSICAL AZUL 5x5 WALL ==================== -->
-      <section class="lg:col-span-8 azul-board rounded-2xl p-3 sm:p-5 overflow-hidden">
+      <section class="lg:col-span-12 azul-board rounded-2xl p-3 sm:p-5 overflow-hidden">
         <div class="relative z-10 flex flex-col gap-3">
           <!-- Full Board Only: Teal-bordered Score Track Header -->
           <div class="bg-[#183d56] rounded-xl p-2 border-2 border-[#0e2a3d] shadow-inner">
@@ -455,105 +544,16 @@
         </div>
       </section>
 
-      <!-- ==================== COMPACT SCORE READOUT ==================== -->
-      <aside class="lg:col-span-4 flex flex-col gap-4">
-        <div
-          id="breakdown-panel"
-          class="bg-[#efe9dc] border-4 border-[#183d56] rounded-2xl p-4 sm:p-5 shadow-2xl animate-pop"
+      <div class="lg:col-span-12">
+        <p id="last-placement" class="min-h-5 text-center text-xs font-semibold text-sky-100/90"></p>
+        <button
+          id="btn-end-game"
+          type="button"
+          class="mt-2 w-full rounded-lg bg-[#a32e1d] hover:bg-[#8c2618] active:scale-[0.98] text-white font-black py-2.5 px-3 text-sm border border-[#6b1d12] shadow transition cursor-pointer"
         >
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-xs font-extrabold uppercase tracking-widest text-[#183d56]">
-              Live Score
-            </h2>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#24597c] text-white">
-              Auto
-            </span>
-          </div>
-
-          <div class="space-y-2 text-sm text-[#1e2d38]">
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span id="bd-tile-label">Tile Placement Points</span>
-              <span id="bd-tile-score" class="font-bold text-[#183d56]">0</span>
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>This Round's Placement</span>
-              <span id="bd-round-placement" class="font-bold text-[#183d56]">+0</span>
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Floor Penalties Already Deducted</span>
-              <span id="bd-floor-applied" class="font-bold text-[#a32e1d]">0</span>
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>This Round's Floor Line</span>
-              <span id="bd-floor-current" class="font-bold text-[#a32e1d]">0</span>
-            </div>
-            <div id="bonus-note" class="pt-2 text-[11px] font-semibold leading-snug text-[#5b4d38]">
-              End-game bonuses (+2 rows, +7 columns, +10 colors) are
-              calculated when you tap End Game — they are not in the
-              score yet.
-            </div>
-            <div id="bonus-breakdown" style="display:none">
-            <div class="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-[#24597c]">
-              End-game bonuses
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Rows (<span id="bd-rows-count">0</span> × 2)</span>
-              <span id="bd-rows-pts" class="font-bold text-[#183d56]">+0</span>
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Columns (<span id="bd-cols-count">0</span> × 7)</span>
-              <span id="bd-cols-pts" class="font-bold text-[#183d56]">+0</span>
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Color Sets (<span id="bd-colors-count">0</span> × 10)</span>
-              <span id="bd-colors-pts" class="font-bold text-[#183d56]">+0</span>
-            </div>
-            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span class="font-semibold">Bonus subtotal</span>
-              <span id="bd-bonus-subtotal" class="font-bold text-[#183d56]">+0</span>
-            </div>
-            </div>
-          </div>
-
-          <div class="mt-4 rounded-xl bg-[#183d56] px-4 py-3 text-center text-white shadow-inner">
-            <div id="total-label" class="text-[10px] font-extrabold uppercase tracking-widest text-sky-100/90">
-              Total
-            </div>
-            <div id="bd-total" class="font-serif text-4xl font-black leading-tight text-[#f2b441]">0</div>
-            <div id="last-placement" class="min-h-4 text-[11px] font-semibold text-sky-100/90"></div>
-            <div id="projected-total" class="mt-1 border-t border-sky-100/25 pt-1.5 text-[11px] font-semibold text-sky-100/90"></div>
-          </div>
-
-          <button
-            id="btn-end-game"
-            type="button"
-            class="mt-3 w-full rounded-lg bg-[#a32e1d] hover:bg-[#8c2618] active:scale-[0.98] text-white font-black py-2.5 px-3 text-sm border border-[#6b1d12] shadow transition cursor-pointer"
-          >
-            End Game (Calculate Final Bonuses)
-          </button>
-
-          <div class="mt-3 grid grid-cols-2 gap-2">
-            <button
-              id="btn-undo"
-              type="button"
-              class="rounded-lg bg-white hover:bg-[#f7f4ec] active:scale-[0.98] text-[#183d56] font-bold py-2 px-2 text-xs border-2 border-[#b9a789] shadow-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Undo Last Tile
-            </button>
-            <button
-              id="btn-clear"
-              type="button"
-              class="rounded-lg bg-white hover:bg-[#f7f4ec] active:scale-[0.98] text-[#a32e1d] font-bold py-2 px-2 text-xs border-2 border-[#b9a789] shadow-sm transition cursor-pointer"
-            >
-              New Game (Clear All)
-            </button>
-          </div>
-          <p class="mt-3 text-[11px] leading-snug text-[#5b4d38]">
-            Click a placed tile again to remove it. Your board is saved on this
-            device, so a refresh won't lose it.
-          </p>
-        </div>
-      </aside>
+          End Game (Calculate Final Bonuses)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1148,16 +1148,11 @@
         ? sim.scoreAfterFloor + bonuses.points
         : sim.scoreAfterFloor;
 
-      $('total-label').textContent = state.ended
-        ? 'Final Total (bonuses included)'
-        : 'Score at End of This Round (bonuses not yet added)';
       $('track-score-caption').textContent = state.ended ? 'Final Total' : 'Score';
-      $('bd-tile-label').textContent = 'Tile Placement Points (all rounds)';
       $('round-label').textContent = state.ended
         ? 'Game Over'
         : `Round ${state.completedRounds.length + 1}`;
       $('bonus-breakdown').style.display = state.ended ? '' : 'none';
-      $('bonus-note').style.display = state.ended ? 'none' : '';
 
       tileButtons.forEach((btn, idx) => {
         const isPlaced = placed.has(idx);
@@ -1200,31 +1195,22 @@
       $('bd-colors-count').textContent = String(bonuses.colors);
       $('bd-colors-pts').textContent = `+${bonuses.colors * 10}`;
       $('bd-bonus-subtotal').textContent = `+${bonuses.points}`;
-      $('bd-total').textContent = String(total);
 
       if (state.ended) {
         $('last-placement').textContent =
           `Score ${sim.scoreAfterFloor} + ${bonuses.points} end-game bonuses. ` +
           `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.` +
           (total > 100 ? ' Track marker stops at 100; the number above is the real total.' : '');
-        $('projected-total').textContent =
-          'Board locked. Tap Reopen Game to make corrections.';
       } else if (roundNote) {
         $('last-placement').textContent = roundNote;
-        $('projected-total').textContent =
-          'Bonuses are added only when you tap End Game.';
       } else if (lastClickedIdx !== null && sim.perTile.has(lastClickedIdx)) {
         const color = COLORS[WALL[Math.floor(lastClickedIdx / 5)][lastClickedIdx % 5]];
         $('last-placement').textContent =
           `Last tile (${color.name}): +${sim.perTile.get(lastClickedIdx)} ` +
           'in top-to-bottom order';
-        $('projected-total').textContent =
-          'Bonuses are added only when you tap End Game.';
       } else {
         $('last-placement').textContent =
           `Carried into this round: ${sim.scoreAfterCompleted}`;
-        $('projected-total').textContent =
-          'Bonuses are added only when you tap End Game.';
       }
 
       $('legend-row').classList.toggle('completed', state.ended && bonuses.rows > 0);
@@ -1254,19 +1240,27 @@
       save();
     }
 
-    $('btn-info').addEventListener('click', (e) => {
+    const closePanels = () => {
+      $('info-tooltip').style.display = 'none';
+      $('kebab-menu').style.display = 'none';
+      $('btn-info').setAttribute('aria-expanded', 'false');
+      $('btn-menu').setAttribute('aria-expanded', 'false');
+    };
+    const togglePanel = (panelId, btnId) => (e) => {
       e.stopPropagation();
-      const tip = $('info-tooltip');
-      const open = tip.style.display === 'none';
-      tip.style.display = open ? '' : 'none';
-      $('btn-info').setAttribute('aria-expanded', String(open));
-    });
-    document.addEventListener('click', (e) => {
-      const tip = $('info-tooltip');
-      if (tip.style.display !== 'none' && !tip.contains(e.target)) {
-        tip.style.display = 'none';
-        $('btn-info').setAttribute('aria-expanded', 'false');
+      const panel = $(panelId);
+      const open = panel.style.display === 'none';
+      closePanels();
+      if (open) {
+        panel.style.display = '';
+        $(btnId).setAttribute('aria-expanded', 'true');
       }
+    };
+    $('btn-info').addEventListener('click', togglePanel('info-tooltip', 'btn-info'));
+    $('btn-menu').addEventListener('click', togglePanel('kebab-menu', 'btn-menu'));
+    document.addEventListener('click', (e) => {
+      if (!$('info-tooltip').contains(e.target) &&
+          !$('kebab-menu').contains(e.target)) closePanels();
     });
 
     restore();
