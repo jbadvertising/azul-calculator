@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azul End-Game Scoring Calculator</title>
+  <meta name="description" content="Visual Azul wall scoring calculator: round-by-round tile placement points and full-board end-game bonuses." />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font: Inter & Merriweather for classic board-game numerals -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;900&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Tabletop background */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #2b3138;
+      background-image:
+        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.06), transparent 60%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.04) 0px,
+          rgba(0, 0, 0, 0.04) 2px,
+          transparent 2px,
+          transparent 48px
+        );
+      min-height: 100vh;
+    }
+
+    /* Authentic printed Azul player board surface */
+    .azul-board {
+      position: relative;
+      background: linear-gradient(155deg, #efe9dc 0%, #e7decb 52%, #e2d8c5 100%);
+      border: 6px solid #183d56;
+      box-shadow:
+        0 24px 50px -12px rgba(0, 0, 0, 0.55),
+        0 0 0 2px #24597c inset,
+        0 0 0 5px #183d56 inset;
+    }
+
+    /* Subtle printed cardboard / ceramic stone grain texture */
+    .azul-board::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0.22;
+      background-image:
+        radial-gradient(rgba(120, 98, 68, 0.25) 0.7px, transparent 0.7px),
+        radial-gradient(rgba(36, 89, 124, 0.14) 0.7px, transparent 0.7px);
+      background-size: 14px 14px, 19px 19px;
+      background-position: 0 0, 7px 9px;
+    }
+
+    /* Recessed cream scoring track strip */
+    .score-track-cell {
+      background: linear-gradient(180deg, #f7f4ec 0%, #ebe3d3 100%);
+      border: 1.5px solid #24597c;
+      box-shadow: inset 0 1px 2px rgba(24, 61, 86, 0.25);
+    }
+
+    /* Amber/Gold milestone square (like 20, 35, 50, +2, +7, +10 on the real board) */
+    .milestone-badge {
+      background: linear-gradient(145deg, #f2b441 0%, #d98826 100%);
+      border: 2px solid #8a4f12;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 240, 200, 0.65),
+        0 2px 3px rgba(0, 0, 0, 0.25);
+      color: #2b1804;
+      font-family: 'Merriweather', Georgia, serif;
+    }
+
+    /* Wall tile button base */
+    .azul-tile {
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.16s ease,
+        filter 0.16s ease,
+        opacity 0.16s ease;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      border: 1px solid rgba(24, 61, 86, 0.22);
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      cursor: pointer;
+      padding: 0;
+    }
+    .azul-tile:focus-visible {
+      outline: 3px solid #f2b441;
+      outline-offset: 2px;
+      z-index: 20;
+    }
+
+    .azul-tile:active {
+      transform: scale(0.94);
+    }
+
+    /* Unplaced state: faded printed board target space */
+    .azul-tile.unselected {
+      opacity: 0.42;
+      filter: saturate(0.75) contrast(0.94);
+      box-shadow: inset 0 2px 5px rgba(24, 40, 48, 0.38);
+    }
+
+    .azul-tile.unselected:hover {
+      opacity: 0.72;
+      filter: saturate(0.95);
+    }
+
+    /* Placed state: vivid raised 3D ceramic tile */
+    .azul-tile.selected {
+      opacity: 1;
+      filter: none;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 5px 10px -2px rgba(10, 20, 28, 0.48),
+        0 2px 4px -1px rgba(10, 20, 28, 0.3),
+        inset 0 2px 2px rgba(255, 255, 255, 0.48),
+        inset 0 -3px 4px rgba(0, 0, 0, 0.28);
+      transform: translateY(-1px);
+    }
+
+    /* Glossy ceramic highlight */
+    .azul-tile.selected::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.36) 0%,
+        rgba(255, 255, 255, 0.04) 48%,
+        rgba(0, 0, 0, 0.14) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Completed bonus highlight ring */
+    .azul-tile.bonus-highlight {
+      outline: 2.5px solid #f2b441;
+      outline-offset: 2px;
+      z-index: 5;
+    }
+
+    /* Subtle reveal animation */
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Floating "+X" placement score badge animation */
+    @keyframes floatUp {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -20%) scale(0.7);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -55%) scale(1.12);
+      }
+      80% {
+        opacity: 1;
+        transform: translate(-50%, -85%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -115%) scale(0.95);
+      }
+    }
+    .floating-score {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      z-index: 30;
+      pointer-events: none;
+      animation: floatUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Brief highlight for contiguous scored row/column */
+    .azul-tile.score-flash {
+      outline: 3px solid #ffe066;
+      outline-offset: 1px;
+      box-shadow: 0 0 14px rgba(255, 224, 102, 0.9), 0 4px 10px rgba(0, 0, 0, 0.45) !important;
+      z-index: 15;
+    }
+
+    /* Full Board Mode: Mode toggle pill */
+    .mode-pill {
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .mode-pill.active {
+      background: linear-gradient(145deg, #f2b441 0%, #d98826 100%);
+      color: #2b1804;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Full Board Mode: Floor line arched penalty slot */
+    .floor-slot {
+      position: relative;
+      background: linear-gradient(180deg, #f5efe2 0%, #e5dac5 100%);
+      border: 2px solid #183d56;
+      border-top-left-radius: 9999px;
+      border-top-right-radius: 9999px;
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
+      box-shadow: inset 0 2px 4px rgba(24, 61, 86, 0.22);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+      cursor: pointer;
+      min-height: 3rem;
+    }
+    .floor-slot:hover {
+      transform: translateY(-1px);
+    }
+    .floor-slot:focus-visible {
+      outline: 3px solid #f2b441;
+      outline-offset: 2px;
+    }
+    .floor-slot.active {
+      background: linear-gradient(180deg, #e05a47 0%, #b83726 100%);
+      border-color: #6b1d12;
+      color: #fff;
+      box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.35), 0 3px 6px rgba(0, 0, 0, 0.28);
+    }
+    .floor-slot.active .floor-label {
+      color: #fff;
+    }
+
+    /* Full Board Mode: Blue Bonus Legend Panel */
+    .bonus-legend-panel {
+      background: linear-gradient(160deg, #1f76a8 0%, #165980 100%);
+      border: 2.5px solid #0e3a54;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.22);
+    }
+    .legend-item {
+      transition: all 0.2s ease;
+      opacity: 0.72;
+    }
+    .legend-item.completed {
+      opacity: 1;
+      box-shadow: 0 0 10px rgba(242, 180, 65, 0.85);
+      transform: scale(1.03);
+    }
+
+    /* Smooth hide/show utility for full-board elements */
+    .full-only {
+      display: none;
+    }
+    body.mode-full .full-only {
+      display: block;
+    }
+    body.mode-full .full-only-flex {
+      display: flex;
+    }
+    .full-only-flex {
+      display: none;
+    }
+    body.mode-full .full-only-grid {
+      display: grid;
+    }
+    .full-only-grid {
+      display: none;
+    }
+    /* Round-by-round-only elements */
+    body.mode-full .round-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center justify-center text-slate-900">
+  <!-- Main Responsive Container -->
+  <div class="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5">
+    <!-- Subtle Top Title & Two-Mode Toggle -->
+    <header class="flex flex-col items-center gap-2.5 text-center text-slate-100">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-serif font-black tracking-wide drop-shadow">
+          AZUL
+        </h1>
+        <p id="mode-subtitle" class="text-xs sm:text-sm text-slate-300 tracking-wider uppercase mt-0.5">
+          Visual Wall Tile Calculator
+        </p>
+      </div>
+
+      <!-- Compact Two-Mode Switcher -->
+      <div
+        role="tablist"
+        aria-label="Calculator Mode"
+        class="inline-flex items-center p-1 rounded-full bg-[#183d56]/90 border-2 border-[#24597c] shadow-lg"
+      >
+        <button
+          id="btn-mode-round"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="mode-pill active px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide text-slate-200 cursor-pointer"
+        >
+          Round-by-Round
+        </button>
+        <button
+          id="btn-mode-full"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="mode-pill px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide text-slate-200 cursor-pointer"
+        >
+          Full Board
+        </button>
+      </div>
+      <p id="mode-help" class="max-w-xl text-xs sm:text-sm leading-relaxed text-slate-300"></p>
+    </header>
+
+    <!-- Layout: Physical 5x5 Wall Board + Compact Score Readout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- ==================== PHYSICAL AZUL 5x5 WALL ==================== -->
+      <section class="lg:col-span-8 azul-board rounded-2xl p-3 sm:p-5 overflow-hidden">
+        <div class="relative z-10 flex flex-col gap-3">
+          <!-- Full Board Only: Teal-bordered Score Track Header -->
+          <div class="full-only bg-[#183d56] rounded-xl p-2 border-2 border-[#0e2a3d] shadow-inner">
+            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-sky-100/90 px-1 mb-1.5">
+              <span>Score Track</span>
+              <span>Current Total: <strong id="track-score-label" class="text-[#f2b441] text-xs">0</strong></span>
+            </div>
+            <div class="grid grid-cols-10 gap-1">
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">10</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">20</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">30</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">40</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">50</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">60</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">70</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">80</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">90</div>
+              <div class="score-track-cell rounded text-center py-0.5 text-[10px] font-bold text-[#183d56]">100</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#183d56]">
+              Mosaic Wall &mdash; Click Placed Tiles
+            </span>
+            <span class="text-xs font-bold text-[#24597c]">
+              <span id="selected-count">0</span> / 25 placed
+            </span>
+          </div>
+
+          <div
+            id="wall-container"
+            class="bg-[#d8cbb5]/65 border-2 border-[#b9a789] rounded-xl p-2 sm:p-3 shadow-inner flex items-stretch gap-1.5 sm:gap-2.5"
+          >
+            <!-- Full Board Only: Row Transition Arrows with Brass Dots -->
+            <div class="full-only-flex flex-col justify-around py-1 pr-0.5 select-none" aria-hidden="true">
+              <div class="flex items-center gap-0.5">
+                <svg viewBox="0 0 24 28" class="w-4 sm:w-5 h-5 sm:h-6"><polygon points="2,2 22,14 2,26" fill="#183d56" stroke="#c9bba0" stroke-width="1.5" /><circle cx="9" cy="14" r="3" fill="#e5b04f" /></svg>
+              </div>
+              <div class="flex items-center gap-0.5">
+                <svg viewBox="0 0 24 28" class="w-4 sm:w-5 h-5 sm:h-6"><polygon points="2,2 22,14 2,26" fill="#183d56" stroke="#c9bba0" stroke-width="1.5" /><circle cx="9" cy="14" r="3" fill="#e5b04f" /></svg>
+              </div>
+              <div class="flex items-center gap-0.5">
+                <svg viewBox="0 0 24 28" class="w-4 sm:w-5 h-5 sm:h-6"><polygon points="2,2 22,14 2,26" fill="#183d56" stroke="#c9bba0" stroke-width="1.5" /><circle cx="9" cy="14" r="3" fill="#e5b04f" /></svg>
+              </div>
+              <div class="flex items-center gap-0.5">
+                <svg viewBox="0 0 24 28" class="w-4 sm:w-5 h-5 sm:h-6"><polygon points="2,2 22,14 2,26" fill="#183d56" stroke="#c9bba0" stroke-width="1.5" /><circle cx="9" cy="14" r="3" fill="#e5b04f" /></svg>
+              </div>
+              <div class="flex items-center gap-0.5">
+                <svg viewBox="0 0 24 28" class="w-4 sm:w-5 h-5 sm:h-6"><polygon points="2,2 22,14 2,26" fill="#183d56" stroke="#c9bba0" stroke-width="1.5" /><circle cx="9" cy="14" r="3" fill="#e5b04f" /></svg>
+              </div>
+            </div>
+
+            <!-- 5x5 ceramic tile grid injected by JS -->
+            <div id="wall-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2.5 items-center flex-1"></div>
+          </div>
+
+          <!-- Full Board Only: Arched Floor Line Penalty Track & Blue Bonus Legend -->
+          <div class="full-only-grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+            <!-- Floor Line Penalties -->
+            <div class="sm:col-span-7 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#183d56]">
+                  Floor Line Penalties
+                </span>
+                <span class="text-[11px] font-bold text-[#a32e1d]">
+                  <span id="floor-penalty-label">0</span> pts
+                </span>
+              </div>
+              <div id="floor-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5">
+                <!-- Arched penalty slots injected by JS -->
+              </div>
+              <button
+                id="btn-apply-floor"
+                type="button"
+                class="mt-1 w-full rounded-lg bg-[#a32e1d] hover:bg-[#8c2618] active:scale-[0.98] text-white font-bold py-1.5 px-2.5 text-[11px] border border-[#6b1d12] shadow transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next Round (Apply Floor Penalty to Base)
+              </button>
+            </div>
+
+            <!-- Iconic Blue Bonus Legend Panel -->
+            <div class="sm:col-span-5 bonus-legend-panel rounded-xl p-2.5 text-white flex flex-col justify-between gap-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-100/90 text-center">
+                End-Game Bonuses
+              </div>
+              <div class="flex items-center justify-around gap-1.5">
+                <div id="legend-row" class="legend-item flex flex-col items-center gap-0.5 bg-[#124563] border border-sky-200/30 rounded-lg px-2 py-1.5 flex-1">
+                  <div class="flex gap-0.5">
+                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+                  </div>
+                  <span class="milestone-badge text-[10px] font-black px-1.5 py-0.5 rounded">+2</span>
+                  <span class="text-[9px] text-sky-100/80 uppercase font-bold">Row</span>
+                </div>
+                <div id="legend-col" class="legend-item flex flex-col items-center gap-0.5 bg-[#124563] border border-sky-200/30 rounded-lg px-2 py-1.5 flex-1">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+                    <span class="w-1.5 h-1.5 bg-[#f2b441] rounded-sm"></span>
+                  </div>
+                  <span class="milestone-badge text-[10px] font-black px-1.5 py-0.5 rounded">+7</span>
+                  <span class="text-[9px] text-sky-100/80 uppercase font-bold">Col</span>
+                </div>
+                <div id="legend-color" class="legend-item flex flex-col items-center gap-0.5 bg-[#124563] border border-sky-200/30 rounded-lg px-2 py-1.5 flex-1">
+                  <div class="w-3.5 h-3.5 rounded-sm bg-gradient-to-tr from-sky-300 via-yellow-300 to-rose-300 border border-white/50"></div>
+                  <span class="milestone-badge text-[10px] font-black px-1.5 py-0.5 rounded">+10</span>
+                  <span class="text-[9px] text-sky-100/80 uppercase font-bold">Set</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== COMPACT SCORE READOUT ==================== -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <div
+          id="breakdown-panel"
+          class="bg-[#efe9dc] border-4 border-[#183d56] rounded-2xl p-4 sm:p-5 shadow-2xl animate-pop"
+        >
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-extrabold uppercase tracking-widest text-[#183d56]">
+              Live Score
+            </h2>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#24597c] text-white">
+              Auto
+            </span>
+          </div>
+
+          <!-- Full Board Only: Base/Current Score Input -->
+          <div class="full-only mb-3 pb-3 border-b border-[#c9bba0]">
+            <label for="base-score-input" class="block text-[11px] font-bold uppercase tracking-wider text-[#183d56] mb-1">
+              Base / Previous Score
+            </label>
+            <input
+              id="base-score-input"
+              type="number"
+              min="0"
+              step="1"
+              value="0"
+              inputmode="numeric"
+              class="w-full rounded-lg bg-white border-2 border-[#b9a789] focus:border-[#24597c] focus:outline-none px-3 py-1.5 text-base font-bold text-[#183d56] shadow-inner"
+            />
+            <p class="mt-1.5 text-[11px] leading-snug text-[#5b4d38]">
+              Your score-track total <em>before</em> end-game bonuses. It already
+              includes tile-placement points, so those aren't added again here.
+            </p>
+          </div>
+
+          <div class="space-y-2 text-sm text-[#1e2d38]">
+            <div class="full-only-flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Base score</span>
+              <span id="bd-base" class="font-bold text-[#183d56]">0</span>
+            </div>
+            <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Tile Placement Points</span>
+              <span id="bd-tile-score" class="font-bold text-[#183d56]">0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Rows (<span id="bd-rows-count">0</span> × 2)</span>
+              <span id="bd-rows-pts" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Columns (<span id="bd-cols-count">0</span> × 7)</span>
+              <span id="bd-cols-pts" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Color Sets (<span id="bd-colors-count">0</span> × 10)</span>
+              <span id="bd-colors-pts" class="font-bold text-[#183d56]">+0</span>
+            </div>
+            <div class="full-only-flex justify-between py-1 border-b border-[#c9bba0]">
+              <span>Floor Line</span>
+              <span id="bd-floor" class="font-bold text-[#a32e1d]">0</span>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded-xl bg-[#183d56] px-4 py-3 text-center text-white shadow-inner">
+            <div id="total-label" class="text-[10px] font-extrabold uppercase tracking-widest text-sky-100/90">
+              Total
+            </div>
+            <div id="bd-total" class="font-serif text-4xl font-black leading-tight text-[#f2b441]">0</div>
+            <div id="last-placement" class="min-h-4 text-[11px] font-semibold text-sky-100/90"></div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <button
+              id="btn-undo"
+              type="button"
+              class="rounded-lg bg-white hover:bg-[#f7f4ec] active:scale-[0.98] text-[#183d56] font-bold py-2 px-2 text-xs border-2 border-[#b9a789] shadow-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Undo Last Tile
+            </button>
+            <button
+              id="btn-clear"
+              type="button"
+              class="rounded-lg bg-white hover:bg-[#f7f4ec] active:scale-[0.98] text-[#a32e1d] font-bold py-2 px-2 text-xs border-2 border-[#b9a789] shadow-sm transition cursor-pointer"
+            >
+              New Game (Clear All)
+            </button>
+          </div>
+          <p class="mt-3 text-[11px] leading-snug text-[#5b4d38]">
+            Click a placed tile again to remove it. Your board is saved on this
+            device, so a refresh won't lose it.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* ---------------------------------------------------------------
+       Azul wall layout (standard printed board).
+       Each color appears once per row and once per column, shifting
+       one step right on each row down.
+       --------------------------------------------------------------- */
+    const COLORS = [
+      { id: 'blue',   name: 'Blue',       bg: '#1d6fb8', dark: '#124a7d', light: '#7db9e8', motif: 'dots' },
+      { id: 'yellow', name: 'Yellow',     bg: '#eda93a', dark: '#b97a17', light: '#ffe1a3', motif: 'diamond' },
+      { id: 'red',    name: 'Red',        bg: '#c23a2a', dark: '#86241a', light: '#f2a196', motif: 'star' },
+      { id: 'black',  name: 'Black',      bg: '#2e3238', dark: '#14171b', light: '#8b949e', motif: 'rings' },
+      { id: 'teal',   name: 'Light Blue', bg: '#79c7d4', dark: '#3d8b99', light: '#d8f3f7', motif: 'waves' },
+    ];
+    // WALL[row][col] = index into COLORS
+    const WALL = Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => (c - r + 5) % 5)
+    );
+    const FLOOR_VALUES = [-1, -1, -2, -2, -2, -3, -3];
+    const STORAGE_KEY = 'azul-calculator-v1';
+
+    /* ---------------- Pure scoring (also unit-tested) ---------------- */
+
+    // Points earned by placing `idx` onto a board that already holds
+    // the tiles in `placedBefore` (a Set of indexes).
+    // Azul rule: count the contiguous horizontal run and the contiguous
+    // vertical run through the new tile. A run with no neighbor scores
+    // nothing; if neither direction has a neighbor, the tile scores 1.
+    function placementPoints(idx, placedBefore) {
+      const r = Math.floor(idx / 5), c = idx % 5;
+      const runLength = (dr, dc) => {
+        let n = 1;
+        for (const sign of [1, -1]) {
+          let rr = r + dr * sign, cc = c + dc * sign;
+          while (rr >= 0 && rr < 5 && cc >= 0 && cc < 5 && placedBefore.has(rr * 5 + cc)) {
+            n += 1;
+            rr += dr * sign;
+            cc += dc * sign;
+          }
+        }
+        return n;
+      };
+      const h = runLength(0, 1);
+      const v = runLength(1, 0);
+      if (h === 1 && v === 1) return { points: 1, h, v };
+      return { points: (h > 1 ? h : 0) + (v > 1 ? v : 0), h, v };
+    }
+
+    // Replay tiles in the order they were clicked/placed. Order matters
+    // for placement points, which is why Round-by-Round asks for it.
+    function tilePlacementTotal(order) {
+      const placed = new Set();
+      let total = 0;
+      const perTile = new Map();
+      for (const idx of order) {
+        const { points } = placementPoints(idx, placed);
+        perTile.set(idx, points);
+        total += points;
+        placed.add(idx);
+      }
+      return { total, perTile };
+    }
+
+    function endGameBonuses(placed) {
+      let rows = 0, cols = 0, colors = 0;
+      const bonusTiles = new Set();
+      for (let r = 0; r < 5; r++) {
+        if ([0, 1, 2, 3, 4].every((c) => placed.has(r * 5 + c))) {
+          rows += 1;
+          for (let c = 0; c < 5; c++) bonusTiles.add(r * 5 + c);
+        }
+      }
+      for (let c = 0; c < 5; c++) {
+        if ([0, 1, 2, 3, 4].every((r) => placed.has(r * 5 + c))) {
+          cols += 1;
+          for (let r = 0; r < 5; r++) bonusTiles.add(r * 5 + c);
+        }
+      }
+      for (let color = 0; color < 5; color++) {
+        const cells = [];
+        for (let r = 0; r < 5; r++)
+          for (let c = 0; c < 5; c++)
+            if (WALL[r][c] === color) cells.push(r * 5 + c);
+        if (cells.every((i) => placed.has(i))) {
+          colors += 1;
+          cells.forEach((i) => bonusTiles.add(i));
+        }
+      }
+      return {
+        rows, cols, colors, bonusTiles,
+        points: rows * 2 + cols * 7 + colors * 10,
+      };
+    }
+
+    function floorPenalty(count) {
+      return FLOOR_VALUES.slice(0, count).reduce((a, b) => a + b, 0);
+    }
+
+    // Final-round order per the rulebook: wall-tiling points are already
+    // in `base`, then the floor line is deducted (score never below 0),
+    // and only then are end-game bonuses added. So the zero floor applies
+    // BEFORE bonuses, not to the grand total:
+    //   base 3, floor -14, bonuses +20  ->  max(0, 3-14) + 20 = 20.
+    function finalTotal(base, floorCount, bonusPoints) {
+      return Math.max(0, base + floorPenalty(floorCount)) + bonusPoints;
+    }
+
+    /* ---------------- State ---------------- */
+    const state = {
+      mode: 'round',      // 'round' | 'full'
+      order: [],          // placed tile indexes, in placement order
+      floor: 0,           // number of floor-line tiles, 0..7
+      base: 0,            // full-board base / previous score
+    };
+    let lastPlacementText = '';
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
+    }
+    function restore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.mode === 'round' || s.mode === 'full') state.mode = s.mode;
+        if (Array.isArray(s.order)) {
+          state.order = [...new Set(s.order.filter((i) => Number.isInteger(i) && i >= 0 && i < 25))];
+        }
+        if (Number.isInteger(s.floor)) state.floor = Math.min(7, Math.max(0, s.floor));
+        if (Number.isFinite(s.base)) state.base = Math.max(0, Math.floor(s.base));
+      } catch (e) { /* corrupted save: start fresh */ }
+    }
+
+    /* ---------------- Tile artwork ---------------- */
+    function tileSvg(color) {
+      const { bg, dark, light, motif } = color;
+      let pattern = '';
+      if (motif === 'dots') {
+        pattern = [25, 50, 75].map((y) =>
+          [25, 50, 75].map((x) => `<circle cx="${x}" cy="${y}" r="6" fill="${light}" opacity="0.55"/>`).join('')
+        ).join('');
+      } else if (motif === 'diamond') {
+        pattern = `<polygon points="50,16 84,50 50,84 16,50" fill="none" stroke="${dark}" stroke-width="6" opacity="0.55"/>
+                   <polygon points="50,34 66,50 50,66 34,50" fill="${light}" opacity="0.8"/>`;
+      } else if (motif === 'star') {
+        pattern = `<polygon points="50,14 59,40 86,40 64,56 72,83 50,67 28,83 36,56 14,40 41,40" fill="${light}" opacity="0.75"/>`;
+      } else if (motif === 'rings') {
+        pattern = `<circle cx="50" cy="50" r="30" fill="none" stroke="${light}" stroke-width="6" opacity="0.6"/>
+                   <circle cx="50" cy="50" r="15" fill="none" stroke="${light}" stroke-width="5" opacity="0.6"/>`;
+      } else if (motif === 'waves') {
+        pattern = [30, 50, 70].map((y) =>
+          `<path d="M8 ${y} Q 29 ${y - 13} 50 ${y} T 92 ${y}" fill="none" stroke="${dark}" stroke-width="6" stroke-linecap="round" opacity="0.55"/>`
+        ).join('');
+      }
+      return `<svg viewBox="0 0 100 100" class="block h-full w-full" aria-hidden="true" focusable="false">
+                <rect width="100" height="100" fill="${bg}"/>
+                <rect x="5" y="5" width="90" height="90" rx="7" fill="none" stroke="${dark}" stroke-width="3" opacity="0.65"/>
+                ${pattern}
+              </svg>`;
+    }
+
+    /* ---------------- DOM ---------------- */
+    const $ = (id) => document.getElementById(id);
+    const wallGrid = $('wall-grid');
+    const floorGrid = $('floor-grid');
+    const tileButtons = [];
+    const floorButtons = [];
+
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const idx = r * 5 + c;
+        const color = COLORS[WALL[r][c]];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'azul-tile unselected';
+        btn.innerHTML = tileSvg(color);
+        btn.dataset.idx = String(idx);
+        btn.addEventListener('click', () => toggleTile(idx, btn));
+        wallGrid.appendChild(btn);
+        tileButtons.push(btn);
+      }
+    }
+
+    FLOOR_VALUES.forEach((value, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'floor-slot';
+      btn.innerHTML = `<span class="floor-label flex h-full items-end justify-center pb-1 text-xs font-extrabold text-[#183d56]">${value}</span>`;
+      btn.addEventListener('click', () => {
+        // Clicking the last filled slot empties it; any other slot fills up to it.
+        state.floor = state.floor === i + 1 ? i : i + 1;
+        render();
+      });
+      floorGrid.appendChild(btn);
+      floorButtons.push(btn);
+    });
+
+    /* ---------------- Actions ---------------- */
+    function toggleTile(idx, btn) {
+      const at = state.order.indexOf(idx);
+      if (at >= 0) {
+        state.order.splice(at, 1);
+        lastPlacementText = '';
+        render();
+        return;
+      }
+      const before = new Set(state.order);
+      const { points } = placementPoints(idx, before);
+      state.order.push(idx);
+      if (state.mode === 'round') {
+        const color = COLORS[WALL[Math.floor(idx / 5)][idx % 5]];
+        lastPlacementText = `Last tile (${color.name}): +${points}`;
+        render();
+        flashScoredTiles(idx, before);
+        floatScore(btn, points);
+      } else {
+        lastPlacementText = '';
+        render();
+      }
+    }
+
+    function flashScoredTiles(idx, before) {
+      const r = Math.floor(idx / 5), c = idx % 5;
+      const cells = [idx];
+      const collect = (dr, dc) => {
+        const found = [];
+        for (const sign of [1, -1]) {
+          let rr = r + dr * sign, cc = c + dc * sign;
+          while (rr >= 0 && rr < 5 && cc >= 0 && cc < 5 && before.has(rr * 5 + cc)) {
+            found.push(rr * 5 + cc);
+            rr += dr * sign;
+            cc += dc * sign;
+          }
+        }
+        return found;
+      };
+      const h = collect(0, 1), v = collect(1, 0);
+      if (h.length) cells.push(...h);
+      if (v.length) cells.push(...v);
+      cells.forEach((i) => tileButtons[i].classList.add('score-flash'));
+      setTimeout(() => cells.forEach((i) => tileButtons[i].classList.remove('score-flash')), 900);
+    }
+
+    function floatScore(btn, points) {
+      const badge = document.createElement('span');
+      badge.className = 'floating-score milestone-badge rounded-full px-2 py-0.5 text-sm font-black';
+      badge.textContent = `+${points}`;
+      btn.appendChild(badge);
+      setTimeout(() => badge.remove(), 1100);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      lastPlacementText = '';
+      render();
+    }
+
+    $('btn-mode-round').addEventListener('click', () => setMode('round'));
+    $('btn-mode-full').addEventListener('click', () => setMode('full'));
+
+    $('base-score-input').addEventListener('input', (e) => {
+      const n = parseInt(e.target.value, 10);
+      state.base = Number.isFinite(n) ? Math.max(0, n) : 0;
+      render(false);
+    });
+
+    $('btn-apply-floor').addEventListener('click', () => {
+      // Fold the current floor penalty into the base score and clear the
+      // floor line for the next round. Total stays the same.
+      state.base = Math.max(0, state.base + floorPenalty(state.floor));
+      state.floor = 0;
+      render();
+    });
+
+    $('btn-undo').addEventListener('click', () => {
+      state.order.pop();
+      lastPlacementText = '';
+      render();
+    });
+
+    $('btn-clear').addEventListener('click', () => {
+      state.order = [];
+      state.floor = 0;
+      state.base = 0;
+      lastPlacementText = '';
+      render();
+    });
+
+    /* ---------------- Render ---------------- */
+    const HELP = {
+      round: 'Each round, click the tiles you move to the wall from the ' +
+             'top row to the bottom \u2014 that is the order they score in, ' +
+             'and placement points depend on it. Floor-line penalties ' +
+             'aren\u2019t counted in this mode, and bonuses are only added ' +
+             'at the end of the game, so the total is a preview.',
+      full: 'Recreate your finished wall (click order doesn\u2019t matter) ' +
+            'and enter your score-track total before end-game bonuses. ' +
+            'Mark any final floor-line tiles not yet deducted \u2014 the ' +
+            'starting-player marker counts as one. The floor is deducted ' +
+            'first (never below 0), then bonuses are added.',
+    };
+
+    function render(syncBaseInput = true) {
+      const placed = new Set(state.order);
+      const bonuses = endGameBonuses(placed);
+      const placement = tilePlacementTotal(state.order).total;
+      const penalty = floorPenalty(state.floor);
+      const full = state.mode === 'full';
+
+      // In Full Board mode the base score already contains every
+      // placement point, so only bonuses and the floor line adjust it.
+      // Adding placement points again would double-count them.
+      const total = full
+        ? finalTotal(state.base, state.floor, bonuses.points)
+        : placement + bonuses.points;
+
+      document.body.classList.toggle('mode-full', full);
+      $('btn-mode-round').classList.toggle('active', !full);
+      $('btn-mode-full').classList.toggle('active', full);
+      $('btn-mode-round').setAttribute('aria-selected', String(!full));
+      $('btn-mode-full').setAttribute('aria-selected', String(full));
+      $('mode-subtitle').textContent = full
+        ? 'Full Board — End-Game Bonuses'
+        : 'Round-by-Round — Placement Points';
+      $('mode-help').textContent = HELP[state.mode];
+      $('total-label').textContent = full
+        ? 'Final Total'
+        : 'Placement + Bonuses So Far';
+
+      tileButtons.forEach((btn, idx) => {
+        const isPlaced = placed.has(idx);
+        btn.classList.toggle('selected', isPlaced);
+        btn.classList.toggle('unselected', !isPlaced);
+        btn.classList.toggle('bonus-highlight', isPlaced && bonuses.bonusTiles.has(idx));
+        const r = Math.floor(idx / 5), c = idx % 5;
+        const color = COLORS[WALL[r][c]];
+        btn.setAttribute('aria-pressed', String(isPlaced));
+        btn.setAttribute('aria-label',
+          `Row ${r + 1}, column ${c + 1}, ${color.name} tile, ${isPlaced ? 'placed' : 'not placed'}`);
+        btn.title = `${color.name} — row ${r + 1}, column ${c + 1}`;
+      });
+
+      floorButtons.forEach((btn, i) => {
+        btn.classList.toggle('active', i < state.floor);
+        btn.setAttribute('aria-pressed', String(i < state.floor));
+        btn.setAttribute('aria-label',
+          `Floor line slot ${i + 1}, ${FLOOR_VALUES[i]} points${i < state.floor ? ', filled' : ''}`);
+      });
+
+      $('selected-count').textContent = String(state.order.length);
+      $('track-score-label').textContent = String(total);
+      $('floor-penalty-label').textContent = String(penalty);
+      $('bd-base').textContent = String(state.base);
+      $('bd-tile-score').textContent = String(placement);
+      $('bd-rows-count').textContent = String(bonuses.rows);
+      $('bd-rows-pts').textContent = `+${bonuses.rows * 2}`;
+      $('bd-cols-count').textContent = String(bonuses.cols);
+      $('bd-cols-pts').textContent = `+${bonuses.cols * 7}`;
+      $('bd-colors-count').textContent = String(bonuses.colors);
+      $('bd-colors-pts').textContent = `+${bonuses.colors * 10}`;
+      $('bd-floor').textContent = String(penalty);
+      $('bd-total').textContent = String(total);
+      $('last-placement').textContent = full
+        ? (bonuses.rows === 0
+            ? 'No complete row yet \u2014 the game ends only after a round ' +
+              'where someone completes one, so this is a preview.'
+            : `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.`)
+        : lastPlacementText;
+
+      $('legend-row').classList.toggle('completed', bonuses.rows > 0);
+      $('legend-col').classList.toggle('completed', bonuses.cols > 0);
+      $('legend-color').classList.toggle('completed', bonuses.colors > 0);
+
+      $('btn-undo').disabled = state.order.length === 0;
+      $('btn-apply-floor').disabled = state.floor === 0;
+      if (syncBaseInput) $('base-score-input').value = String(state.base);
+
+      save();
+    }
+
+    restore();
+    render();
+  </script>
+</body>
+</html>
