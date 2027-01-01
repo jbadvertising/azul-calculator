@@ -317,23 +317,37 @@
 <body class="p-3 sm:p-6 flex flex-col items-center justify-center text-slate-900">
   <!-- Main Responsive Container -->
   <div class="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5">
-    <!-- Title -->
-    <header class="flex flex-col items-center gap-2.5 text-center text-slate-100">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-serif font-black tracking-wide drop-shadow">
-          AZUL
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-300 tracking-wider uppercase mt-0.5">
-          Score Tracker
-        </p>
+    <!-- Title: real Azul logo top-left, explainer behind info button -->
+    <header class="relative text-slate-100">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="azul-logo.png" alt="Azul" class="h-10 w-auto sm:h-12 drop-shadow" />
+          <p class="text-xs sm:text-sm text-slate-300 tracking-wider uppercase">
+            Score<br />Tracker
+          </p>
+        </div>
+        <button
+          id="btn-info"
+          type="button"
+          aria-label="How to use this calculator"
+          aria-expanded="false"
+          aria-controls="info-tooltip"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-sky-100/50 bg-[#183d56]/90 text-base font-black text-sky-100 shadow transition hover:bg-[#24597c] active:scale-95 cursor-pointer"
+        >i</button>
       </div>
-
-      <p class="max-w-xl text-xs sm:text-sm leading-relaxed text-slate-300">
+      <div
+        id="info-tooltip"
+        role="tooltip"
+        style="display:none"
+        class="absolute right-0 top-12 z-30 w-72 max-w-[85vw] rounded-xl border-2 border-[#24597c] bg-[#183d56] p-3.5 text-left text-xs sm:text-sm leading-relaxed text-sky-50 shadow-2xl"
+      >
         Start from a fresh game. Each round, click the tiles you move to
         the wall (any order &mdash; they score top-to-bottom, as in the
         real game), mark that round's floor line, then tap End Round.
-        Bonuses are not added until you tap End Game.
-      </p>
+        Placement points are added and the floor penalty deducted
+        (never below 0) each round. Bonuses (+2 rows, +7 columns,
+        +10 colors) are not added until you tap End Game.
+      </div>
     </header>
 
     <!-- Layout: Physical 5x5 Wall Board + Compact Score Readout -->
@@ -1239,6 +1253,21 @@
 
       save();
     }
+
+    $('btn-info').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const tip = $('info-tooltip');
+      const open = tip.style.display === 'none';
+      tip.style.display = open ? '' : 'none';
+      $('btn-info').setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', (e) => {
+      const tip = $('info-tooltip');
+      if (tip.style.display !== 'none' && !tip.contains(e.target)) {
+        tip.style.display = 'none';
+        $('btn-info').setAttribute('aria-expanded', 'false');
+      }
+    });
 
     restore();
     render();
