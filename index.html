@@ -116,21 +116,21 @@
     }
 
     /* Unplaced state: faded printed board target space */
+    /* Muted with opacity only: a grayscale/saturate filter on 25 SVG
+       tiles makes Chromium drop the paint on tiles that start below
+       the fold (rows 4-5 rendered blank until a repaint). */
     .azul-tile.unselected {
-      opacity: 0.45;
-      filter: grayscale(0.45) saturate(0.55) contrast(0.92) brightness(1.06);
+      opacity: 0.42;
       box-shadow: inset 0 2px 5px rgba(24, 40, 48, 0.38);
     }
 
     .azul-tile.unselected:hover {
-      opacity: 0.55;
-      filter: grayscale(0.3) saturate(0.7);
+      opacity: 0.65;
     }
 
     /* Placed state: vivid raised 3D ceramic tile */
     .azul-tile.selected {
       opacity: 1;
-      filter: none;
       border: 1px solid rgba(255, 255, 255, 0.55);
       box-shadow:
         0 5px 10px -2px rgba(10, 20, 28, 0.48),
