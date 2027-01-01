@@ -1115,6 +1115,17 @@
       // top-to-bottom. Block adding a tile above one already clicked
       // this round instead of silently re-scoring out of order.
       const row = Math.floor(idx / 5);
+      // One tile per row per round: each pattern line moves at most
+      // one tile to the wall in a round.
+      if (state.currentTiles.some((t) => Math.floor(t / 5) === row)) {
+        showRuleToast(
+          `Only one tile per row each round. Row ${row + 1} already ` +
+          'has a tile this round — tap Next Round before adding ' +
+          'another tile to that row.');
+        btn.classList.add('score-flash');
+        setTimeout(() => btn.classList.remove('score-flash'), 900);
+        return;
+      }
       const lowestClickedRow = state.currentTiles.length
         ? Math.max(...state.currentTiles.map((t) => Math.floor(t / 5)))
         : -1;
