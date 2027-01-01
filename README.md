@@ -13,13 +13,18 @@ One board, tracked from a fresh game:
   counts as a floor tile), and the score carries into the next round.
 - End-game bonuses (+2 per complete row, +7 per complete column, +10
   per complete color) are **not** in the running score. Tap **End
-  Game** and they are calculated and added once, with the complete-row
-  tiebreak shown. If no row is complete yet, it warns that a real game
+  Game** and the current round is finalized first (its floor-line
+  minus points deducted and cleared), then the bonuses are calculated
+  and added once, with the complete-row tiebreak shown. If no row is complete yet, it warns that a real game
   would not have ended and asks you to tap again to end anyway.
 - After End Game the board locks; **Reopen Game** removes the bonuses
   so you can make corrections. Undo reopens the last completed round,
   and removing a tile from an earlier round re-simulates the whole
   game so later rounds stay exact.
 
-Colored wall side only; the gray variant is not modeled. The board is
+**New Game** asks how many players' scores you want to track on this
+device (1–4) — each gets a tab at the top with their own board, rounds,
+and score, so one device can track several players or just you.
+
+Colored wall side only; the gray variant is not modeled. The boards are
 saved in the browser (localStorage) on each device.
