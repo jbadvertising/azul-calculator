@@ -270,26 +270,6 @@
       transform: scale(1.03);
     }
 
-    /* Smooth hide/show utility for full-board elements */
-    .full-only {
-      display: none;
-    }
-    body.mode-full .full-only {
-      display: block;
-    }
-    body.mode-full .full-only-flex {
-      display: flex;
-    }
-    .full-only-flex {
-      display: none;
-    }
-    body.mode-full .full-only-grid {
-      display: grid;
-    }
-    .full-only-grid {
-      display: none;
-    }
-
     /* Printed bonus panel cells */
     .legend-cell {
       aspect-ratio: 1 / 1; max-height: 20px; flex: 1 1 0;
@@ -332,55 +312,28 @@
     }
     .floor-slot.active .floor-arch-ornament { background: #ffe1a3; }
 
-    @media (min-width: 640px) {
-      body:not(.mode-full) #floor-wrap { grid-column: span 12 / span 12; }
-    }
-    /* Round-by-round-only elements */
-    body.mode-full .round-only {
-      display: none;
-    }
   </style>
 </head>
 <body class="p-3 sm:p-6 flex flex-col items-center justify-center text-slate-900">
   <!-- Main Responsive Container -->
   <div class="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5">
-    <!-- Subtle Top Title & Two-Mode Toggle -->
+    <!-- Title -->
     <header class="flex flex-col items-center gap-2.5 text-center text-slate-100">
       <div>
         <h1 class="text-2xl sm:text-3xl font-serif font-black tracking-wide drop-shadow">
           AZUL
         </h1>
-        <p id="mode-subtitle" class="text-xs sm:text-sm text-slate-300 tracking-wider uppercase mt-0.5">
-          Visual Wall Tile Calculator
+        <p class="text-xs sm:text-sm text-slate-300 tracking-wider uppercase mt-0.5">
+          Score Tracker
         </p>
       </div>
 
-      <!-- Compact Two-Mode Switcher -->
-      <div
-        role="tablist"
-        aria-label="Calculator Mode"
-        class="inline-flex items-center p-1 rounded-full bg-[#183d56]/90 border-2 border-[#24597c] shadow-lg"
-      >
-        <button
-          id="btn-mode-round"
-          type="button"
-          role="tab"
-          aria-selected="true"
-          class="mode-pill active px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide text-slate-200 cursor-pointer"
-        >
-          Round-by-Round
-        </button>
-        <button
-          id="btn-mode-full"
-          type="button"
-          role="tab"
-          aria-selected="false"
-          class="mode-pill px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide text-slate-200 cursor-pointer"
-        >
-          Full Board
-        </button>
-      </div>
-      <p id="mode-help" class="max-w-xl text-xs sm:text-sm leading-relaxed text-slate-300"></p>
+      <p class="max-w-xl text-xs sm:text-sm leading-relaxed text-slate-300">
+        Start from a fresh game. Each round, click the tiles you move to
+        the wall (any order &mdash; they score top-to-bottom, as in the
+        real game), mark that round's floor line, then tap End Round.
+        Bonuses are not added until you tap End Game.
+      </p>
     </header>
 
     <!-- Layout: Physical 5x5 Wall Board + Compact Score Readout -->
@@ -402,7 +355,7 @@
               Mosaic Wall &mdash; Click Placed Tiles
             </span>
             <span class="text-xs font-bold text-[#24597c]">
-              <span id="round-label" class="round-only mr-2 rounded bg-[#183d56] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#f2b441]">Round 1</span>
+              <span id="round-label" class="mr-2 rounded bg-[#183d56] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#f2b441]">Round 1</span>
               <span id="selected-count">0</span> / 25 placed
             </span>
           </div>
@@ -460,7 +413,7 @@
 
             <!-- Blue bonus panel, laid out like the printed board:
                  +2 row strip, +10 color cluster, +7 column strip -->
-            <div class="full-only sm:col-span-5 bonus-legend-panel rounded-xl p-2.5 text-white">
+            <div class="sm:col-span-5 bonus-legend-panel rounded-xl p-2.5 text-white">
               <div class="flex gap-2">
                 <div class="flex flex-1 flex-col justify-between gap-2">
                   <div id="legend-row" class="legend-item flex items-center gap-1 rounded-md px-1 py-1" title="+2 for each complete horizontal row">
@@ -508,20 +461,26 @@
               <span id="bd-tile-label">Tile Placement Points</span>
               <span id="bd-tile-score" class="font-bold text-[#183d56]">0</span>
             </div>
-            <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
               <span>This Round's Placement</span>
               <span id="bd-round-placement" class="font-bold text-[#183d56]">+0</span>
             </div>
-            <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
               <span>Floor Penalties Already Deducted</span>
               <span id="bd-floor-applied" class="font-bold text-[#a32e1d]">0</span>
             </div>
-            <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
               <span>This Round's Floor Line</span>
               <span id="bd-floor-current" class="font-bold text-[#a32e1d]">0</span>
             </div>
+            <div id="bonus-note" class="pt-2 text-[11px] font-semibold leading-snug text-[#5b4d38]">
+              End-game bonuses (+2 rows, +7 columns, +10 colors) are
+              calculated when you tap End Game — they are not in the
+              score yet.
+            </div>
+            <div id="bonus-breakdown" style="display:none">
             <div class="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-[#24597c]">
-              End-game bonuses — added only when the game ends
+              End-game bonuses
             </div>
             <div class="flex justify-between py-1 border-b border-[#c9bba0]">
               <span>Rows (<span id="bd-rows-count">0</span> × 2)</span>
@@ -539,9 +498,6 @@
               <span class="font-semibold">Bonus subtotal</span>
               <span id="bd-bonus-subtotal" class="font-bold text-[#183d56]">+0</span>
             </div>
-            <div class="full-only-flex justify-between py-1 border-b border-[#c9bba0]">
-              <span id="bd-floor-label">Floor Line (final round)</span>
-              <span id="bd-floor" class="font-bold text-[#a32e1d]">0</span>
             </div>
           </div>
 
@@ -551,10 +507,18 @@
             </div>
             <div id="bd-total" class="font-serif text-4xl font-black leading-tight text-[#f2b441]">0</div>
             <div id="last-placement" class="min-h-4 text-[11px] font-semibold text-sky-100/90"></div>
-            <div id="projected-total" class="round-only mt-1 border-t border-sky-100/25 pt-1.5 text-[11px] font-semibold text-sky-100/90"></div>
+            <div id="projected-total" class="mt-1 border-t border-sky-100/25 pt-1.5 text-[11px] font-semibold text-sky-100/90"></div>
           </div>
 
-          <div class="mt-4 grid grid-cols-2 gap-2">
+          <button
+            id="btn-end-game"
+            type="button"
+            class="mt-3 w-full rounded-lg bg-[#a32e1d] hover:bg-[#8c2618] active:scale-[0.98] text-white font-black py-2.5 px-3 text-sm border border-[#6b1d12] shadow transition cursor-pointer"
+          >
+            End Game (Calculate Final Bonuses)
+          </button>
+
+          <div class="mt-3 grid grid-cols-2 gap-2">
             <button
               id="btn-undo"
               type="button"
@@ -754,80 +718,86 @@
     }
 
     /* ---------------- State ----------------
-       Each mode keeps its own board and base score, because "base"
-       means different things in each: in Round-by-Round it is the
-       score before the first tracked round; in Full Board it is the
-       final score-track total before end-game bonuses. Sharing one
-       state between modes was a double-counting trap. */
+       One board, tracked from a fresh game. Each round's tiles and
+       floor line are recorded; scoring is re-simulated from the
+       recorded rounds on every render, so correcting an earlier
+       round keeps every later round exact. End-game bonuses are
+       only added after the user taps End Game. */
+    const STORAGE_KEY_V3 = 'azul-calculator-v3';
     const STORAGE_KEY_V2 = 'azul-calculator-v2';
-    const freshRound = () => ({ base: 0, completedRounds: [], currentTiles: [], floor: 0 });
-    const freshFull = () => ({ base: 0, order: [], floor: 0, floorAlreadyDeducted: false, countPlacement: true });
-    const state = { mode: 'round', round: freshRound(), full: freshFull() };
+    const freshState = () => ({
+      completedRounds: [], currentTiles: [], floor: 0, ended: false,
+    });
+    let state = freshState();
     let lastClickedIdx = null;
     let roundNote = '';
+    let confirmEndGame = false;
 
-    const active = () => state[state.mode];
     function placedTiles() {
-      if (state.mode === 'full') return [...state.full.order];
       return [
-        ...state.round.completedRounds.flatMap((r) => r.tiles),
-        ...state.round.currentTiles,
+        ...state.completedRounds.flatMap((r) => r.tiles),
+        ...state.currentTiles,
       ];
     }
 
     function save() {
-      try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* private mode */ }
+      try { localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(state)); } catch (e) { /* private mode */ }
     }
     const cleanTiles = (arr) =>
       Array.isArray(arr)
         ? [...new Set(arr.filter((i) => Number.isInteger(i) && i >= 0 && i < 25))]
         : [];
     const cleanFloor = (n) => (Number.isInteger(n) ? Math.min(7, Math.max(0, n)) : 0);
-    const cleanBase = (n) => (Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
+    const cleanRounds = (arr) =>
+      Array.isArray(arr)
+        ? arr.filter((r) => r && Array.isArray(r.tiles))
+             .map((r) => ({ tiles: cleanTiles(r.tiles), floor: cleanFloor(r.floor) }))
+        : [];
+
+    function dedupeState() {
+      const seen = new Set();
+      for (const round of state.completedRounds) {
+        round.tiles = round.tiles.filter((i) => !seen.has(i) && seen.add(i));
+      }
+      state.currentTiles = state.currentTiles.filter(
+        (i) => !seen.has(i) && seen.add(i));
+    }
 
     function restore() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY_V2);
+        const raw = localStorage.getItem(STORAGE_KEY_V3);
         if (raw) {
           const s = JSON.parse(raw);
-          if (s.mode === 'round' || s.mode === 'full') state.mode = s.mode;
-          if (s.round) {
-            state.round.base = 0;
-            state.round.floor = cleanFloor(s.round.floor);
-            state.round.currentTiles = cleanTiles(s.round.currentTiles);
-            if (Array.isArray(s.round.completedRounds)) {
-              state.round.completedRounds = s.round.completedRounds
-                .filter((r) => r && Array.isArray(r.tiles))
-                .map((r) => ({ tiles: cleanTiles(r.tiles), floor: cleanFloor(r.floor) }));
-            }
-            const seen = new Set();
-            for (const round of state.round.completedRounds) {
-              round.tiles = round.tiles.filter((i) => !seen.has(i) && seen.add(i));
-            }
-            state.round.currentTiles = state.round.currentTiles.filter(
-              (i) => !seen.has(i) && seen.add(i));
-          }
-          if (s.full) {
-            state.full.base = 0;
-            state.full.floor = cleanFloor(s.full.floor);
-            state.full.order = cleanTiles(s.full.order);
-            state.full.floorAlreadyDeducted = false;
-            state.full.countPlacement = true;
-          }
+          state.completedRounds = cleanRounds(s.completedRounds);
+          state.currentTiles = cleanTiles(s.currentTiles);
+          state.floor = cleanFloor(s.floor);
+          state.ended = s.ended === true;
+          dedupeState();
           return;
         }
-        // Migrate the old single-state save: keep the board in both modes.
+        // Migrate the two-mode save: keep the round tracker if it has
+        // anything, otherwise the full-board tiles as the current round.
+        const v2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (v2) {
+          const s = JSON.parse(v2);
+          const rounds = cleanRounds(s.round && s.round.completedRounds);
+          const current = cleanTiles(s.round && s.round.currentTiles);
+          if (rounds.length || current.length) {
+            state.completedRounds = rounds;
+            state.currentTiles = current;
+            state.floor = cleanFloor(s.round && s.round.floor);
+          } else if (s.full) {
+            state.currentTiles = cleanTiles(s.full.order);
+            state.floor = cleanFloor(s.full.floor);
+          }
+          dedupeState();
+          return;
+        }
         const legacy = localStorage.getItem(STORAGE_KEY);
         if (!legacy) return;
         const s = JSON.parse(legacy);
-        if (s.mode === 'round' || s.mode === 'full') state.mode = s.mode;
-        const tiles = cleanTiles(s.order);
-        state.round.currentTiles = [...tiles];
-        state.round.base = 0;
-        state.round.floor = cleanFloor(s.floor);
-        state.full.order = [...tiles];
-        state.full.base = 0;
-        state.full.floor = cleanFloor(s.floor);
+        state.currentTiles = cleanTiles(s.order);
+        state.floor = cleanFloor(s.floor);
       } catch (e) { /* corrupted save: start fresh */ }
     }
 
@@ -967,9 +937,10 @@
       btn.className = 'floor-slot';
       btn.innerHTML = `<span class="floor-arch-ornament"></span><span class="floor-label flex h-full items-start justify-center pt-4 text-xs font-extrabold text-[#183d56]">${value}</span>`;
       btn.addEventListener('click', () => {
+        if (state.ended) return;
         // Clicking the last filled slot empties it; any other slot fills up to it.
-        const a = active();
-        a.floor = a.floor === i + 1 ? i : i + 1;
+        state.floor = state.floor === i + 1 ? i : i + 1;
+        confirmEndGame = false;
         render();
       });
       floorGrid.appendChild(btn);
@@ -1012,37 +983,20 @@
 
     /* ---------------- Actions ---------------- */
     function toggleTile(idx, btn) {
+      if (state.ended) return;
       roundNote = '';
-      if (state.mode === 'full') {
-        const at = state.full.order.indexOf(idx);
-        if (at >= 0) {
-          state.full.order.splice(at, 1);
-          lastClickedIdx = null;
-          render();
-        } else {
-          const before = new Set(state.full.order);
-          const { points } = placementPoints(idx, before);
-          state.full.order.push(idx);
-          lastClickedIdx = idx;
-          render();
-          if (state.full.countPlacement) {
-            flashScoredTiles(idx, before);
-            floatScore(btn, points);
-          }
-        }
-        return;
-      }
-      // Round-by-Round: new tiles belong to the current round. Removing
-      // a tile from an earlier round is allowed; the whole game is
-      // re-simulated from the recorded rounds, so scores stay exact.
-      const cur = state.round.currentTiles.indexOf(idx);
+      confirmEndGame = false;
+      // New tiles belong to the current round. Removing a tile from an
+      // earlier round is allowed; the whole game is re-simulated from
+      // the recorded rounds, so scores stay exact.
+      const cur = state.currentTiles.indexOf(idx);
       if (cur >= 0) {
-        state.round.currentTiles.splice(cur, 1);
+        state.currentTiles.splice(cur, 1);
         lastClickedIdx = null;
         render();
         return;
       }
-      for (const round of state.round.completedRounds) {
+      for (const round of state.completedRounds) {
         const at = round.tiles.indexOf(idx);
         if (at >= 0) {
           round.tiles.splice(at, 1);
@@ -1051,14 +1005,12 @@
           return;
         }
       }
-      state.round.currentTiles.push(idx);
+      state.currentTiles.push(idx);
       lastClickedIdx = idx;
       render();
       // Flash/float this tile's points in true top-to-bottom order,
       // which may differ from click order within the round.
-      const sim = simulateRounds(
-        state.round.base, state.round.completedRounds,
-        state.round.currentTiles, state.round.floor);
+      const sim = simulateRounds(0, state.completedRounds, state.currentTiles, state.floor);
       const entry = sim.sequence.find((e) => e.idx === idx);
       if (entry) {
         flashScoredTiles(idx, entry.before);
@@ -1096,135 +1048,110 @@
       setTimeout(() => badge.remove(), 1100);
     }
 
-    function setMode(mode) {
-      state.mode = mode;
-      lastClickedIdx = null;
-      roundNote = '';
-      render();
-    }
-
-    $('btn-mode-round').addEventListener('click', () => setMode('round'));
-    $('btn-mode-full').addEventListener('click', () => setMode('full'));
-
-
-
     $('btn-apply-floor').addEventListener('click', () => {
-      if (state.mode === 'full') return; // button hidden in Full Board
+      if (state.ended) return;
       // End the round: record its tiles and floor line. Scoring is
       // re-simulated from the recorded rounds on every render, with
       // tiles resolved top-to-bottom and the floor deducted (clamped
       // at 0) before the score carries into the next round.
-      const sim = simulateRounds(
-        state.round.base, state.round.completedRounds,
-        state.round.currentTiles, state.round.floor);
-      const roundNo = state.round.completedRounds.length + 1;
-      state.round.completedRounds.push({
-        tiles: [...state.round.currentTiles],
-        floor: state.round.floor,
+      const sim = simulateRounds(0, state.completedRounds, state.currentTiles, state.floor);
+      const roundNo = state.completedRounds.length + 1;
+      state.completedRounds.push({
+        tiles: [...state.currentTiles],
+        floor: state.floor,
       });
-      state.round.currentTiles = [];
-      state.round.floor = 0;
+      state.currentTiles = [];
+      state.floor = 0;
       lastClickedIdx = null;
+      confirmEndGame = false;
       const bonuses = endGameBonuses(new Set(placedTiles()));
       roundNote = bonuses.rows > 0
-        ? `Round ${roundNo} scored. A row is complete, so the game ends: ` +
-          `final score ${sim.scoreAfterFloor + bonuses.points} ` +
-          `(includes +${bonuses.points} end-game bonuses).`
+        ? `Round ${roundNo} scored: ${sim.scoreAfterFloor}. A row is ` +
+          'complete, so the game ends — tap End Game for final bonuses.'
         : `Round ${roundNo} scored. Score carried forward: ${sim.scoreAfterFloor}.`;
       render();
     });
 
-    $('btn-undo').addEventListener('click', () => {
-      roundNote = '';
+    $('btn-end-game').addEventListener('click', () => {
+      if (state.ended) {
+        // Reopen for corrections; bonuses come back out of the score.
+        state.ended = false;
+        confirmEndGame = false;
+        roundNote = 'Game reopened. Bonuses are not in the score.';
+        render();
+        return;
+      }
+      const bonuses = endGameBonuses(new Set(placedTiles()));
+      if (bonuses.rows === 0 && !confirmEndGame) {
+        // The real game only ends after a round where someone completes
+        // a horizontal row. Warn once, then allow ending anyway.
+        confirmEndGame = true;
+        roundNote = 'No complete row yet — in a real game this would ' +
+          'not be the end. Tap End Game again to calculate bonuses anyway.';
+        render();
+        return;
+      }
+      // Finalize: current round's placement and floor are already in
+      // the simulated score; bonuses are added only now, once.
+      state.ended = true;
+      confirmEndGame = false;
       lastClickedIdx = null;
-      if (state.mode === 'full') {
-        state.full.order.pop();
-      } else if (state.round.currentTiles.length > 0) {
-        state.round.currentTiles.pop();
-      } else if (state.round.completedRounds.length > 0) {
+      roundNote = '';
+      render();
+    });
+
+    $('btn-undo').addEventListener('click', () => {
+      if (state.ended) return;
+      roundNote = '';
+      confirmEndGame = false;
+      lastClickedIdx = null;
+      if (state.currentTiles.length > 0) {
+        state.currentTiles.pop();
+      } else if (state.completedRounds.length > 0) {
         // Reopen the last completed round for correction.
-        const last = state.round.completedRounds.pop();
-        state.round.currentTiles = last.tiles;
-        state.round.floor = last.floor;
+        const last = state.completedRounds.pop();
+        state.currentTiles = last.tiles;
+        state.floor = last.floor;
       }
       render();
     });
 
     $('btn-clear').addEventListener('click', () => {
-      state.round = freshRound();
-      state.full = freshFull();
+      state = freshState();
       lastClickedIdx = null;
       roundNote = '';
+      confirmEndGame = false;
       render();
     });
 
     /* ---------------- Render ---------------- */
-    const HELP = {
-      round: 'Progressive tracker: each round, click the tiles you move ' +
-             'to the wall (any order \u2014 they score top-to-bottom, as in ' +
-             'the real game), mark that round\u2019s floor line, then tap ' +
-             'End Round. Placement points are added, the floor penalty ' +
-             'is deducted (never below 0), and the score carries forward. ' +
-             'The +2/+7/+10 bonuses are added only once, after the game ends.',
-      full: 'Click the tiles on your finished wall and watch the score ' +
-            'climb: placement points are counted in click order, then ' +
-            'the final floor line is deducted (never below 0; ' +
-            'starting-player marker counts as a floor tile), then the ' +
-            '+2/+7/+10 bonuses are added once. For exact placement ' +
-            'points, click tiles in the order they were placed; ' +
-            'Round-by-Round tracks that automatically. Start from a ' +
-            'fresh game. Colored wall ' +
-            'side only.',
-    };
-
     function render() {
-      const full = state.mode === 'full';
-      const a = active();
       const placed = new Set(placedTiles());
       const bonuses = endGameBonuses(placed);
-      const penalty = floorPenalty(a.floor);
+      const penalty = floorPenalty(state.floor);
+      const sim = simulateRounds(0, state.completedRounds, state.currentTiles, state.floor);
+      const total = state.ended
+        ? sim.scoreAfterFloor + bonuses.points
+        : sim.scoreAfterFloor;
 
-      let total;          // big number
-      let trackTotal;     // score-track marker
-      let sim = null;
-      let fullPlacement = 0;
-      if (full) {
-        fullPlacement = tilePlacementTotal(a.order).total;
-        total = a.countPlacement
-          ? Math.max(0, a.base + fullPlacement + penalty) + bonuses.points
-          : fullFinalTotal(a.base, a.floor, bonuses.points, a.floorAlreadyDeducted);
-        trackTotal = total;
-      } else {
-        sim = simulateRounds(a.base, a.completedRounds, a.currentTiles, a.floor);
-        total = sim.scoreAfterFloor;
-        trackTotal = total;
-      }
-
-      document.body.classList.toggle('mode-full', full);
-      $('btn-mode-round').classList.toggle('active', !full);
-      $('btn-mode-full').classList.toggle('active', full);
-      $('btn-mode-round').setAttribute('aria-selected', String(!full));
-      $('btn-mode-full').setAttribute('aria-selected', String(full));
-      $('mode-subtitle').textContent = full
-        ? 'Full Board — End-Game Bonuses'
-        : 'Round-by-Round — Progressive Score Tracker';
-      $('mode-help').textContent = HELP[state.mode];
-      $('total-label').textContent = full
+      $('total-label').textContent = state.ended
         ? 'Final Total (bonuses included)'
         : 'Score at End of This Round (bonuses not yet added)';
-      $('track-score-caption').textContent = full ? 'Final Total' : 'Score';
-      $('bd-tile-label').textContent = full
-        ? 'Tile Placement Points (from your clicks)'
-        : 'Tile Placement Points (all rounds)';
-      $('bd-floor-label').textContent = 'Floor Line (final round)';
-      $('round-label').textContent =
-        `Round ${state.round.completedRounds.length + 1}`;
+      $('track-score-caption').textContent = state.ended ? 'Final Total' : 'Score';
+      $('bd-tile-label').textContent = 'Tile Placement Points (all rounds)';
+      $('round-label').textContent = state.ended
+        ? 'Game Over'
+        : `Round ${state.completedRounds.length + 1}`;
+      $('bonus-breakdown').style.display = state.ended ? '' : 'none';
+      $('bonus-note').style.display = state.ended ? 'none' : '';
 
       tileButtons.forEach((btn, idx) => {
         const isPlaced = placed.has(idx);
+        btn.disabled = state.ended;
         btn.classList.toggle('selected', isPlaced);
         btn.classList.toggle('unselected', !isPlaced);
-        btn.classList.toggle('bonus-highlight', isPlaced && bonuses.bonusTiles.has(idx));
+        btn.classList.toggle('bonus-highlight',
+          state.ended && isPlaced && bonuses.bonusTiles.has(idx));
         const r = Math.floor(idx / 5), c = idx % 5;
         const color = COLORS[WALL[r][c]];
         btn.setAttribute('aria-pressed', String(isPlaced));
@@ -1234,26 +1161,24 @@
       });
 
       floorButtons.forEach((btn, i) => {
-        btn.classList.toggle('active', i < a.floor);
-        btn.setAttribute('aria-pressed', String(i < a.floor));
+        btn.disabled = state.ended;
+        btn.classList.toggle('active', i < state.floor);
+        btn.setAttribute('aria-pressed', String(i < state.floor));
         btn.setAttribute('aria-label',
-          `Floor line slot ${i + 1}, ${FLOOR_VALUES[i]} points${i < a.floor ? ', filled' : ''}`);
+          `Floor line slot ${i + 1}, ${FLOOR_VALUES[i]} points${i < state.floor ? ', filled' : ''}`);
       });
 
       $('selected-count').textContent = String(placed.size);
-      $('track-score-label').textContent = String(trackTotal);
+      $('track-score-label').textContent = String(total);
       trackCells.forEach((cell, n) => {
-        if (cell) cell.classList.toggle('marker', n === Math.min(100, trackTotal));
+        if (cell) cell.classList.toggle('marker', n === Math.min(100, total));
       });
       $('floor-penalty-label').textContent = String(penalty);
-      $('bd-tile-score').textContent = String(
-        full ? fullPlacement : sim.placementTotal);
-      if (sim) {
-        $('bd-round-placement').textContent = `+${sim.currentPlacement}`;
-        $('bd-floor-applied').textContent =
-          sim.floorDeducted ? `-${sim.floorDeducted}` : '0';
-        $('bd-floor-current').textContent = String(penalty);
-      }
+      $('bd-tile-score').textContent = String(sim.placementTotal);
+      $('bd-round-placement').textContent = `+${sim.currentPlacement}`;
+      $('bd-floor-applied').textContent =
+        sim.floorDeducted ? `-${sim.floorDeducted}` : '0';
+      $('bd-floor-current').textContent = String(penalty);
       $('bd-rows-count').textContent = String(bonuses.rows);
       $('bd-rows-pts').textContent = `+${bonuses.rows * 2}`;
       $('bd-cols-count').textContent = String(bonuses.cols);
@@ -1261,61 +1186,56 @@
       $('bd-colors-count').textContent = String(bonuses.colors);
       $('bd-colors-pts').textContent = `+${bonuses.colors * 10}`;
       $('bd-bonus-subtotal').textContent = `+${bonuses.points}`;
-      $('bd-floor').textContent = String(penalty);
       $('bd-total').textContent = String(total);
 
-      if (full) {
-        const lastNote = a.countPlacement && lastClickedIdx !== null &&
-          a.order.includes(lastClickedIdx)
-          ? `Last tile: +${placementPoints(lastClickedIdx,
-              new Set(a.order.slice(0, a.order.indexOf(lastClickedIdx)))).points}. `
-          : '';
-        $('last-placement').textContent = lastNote + (bonuses.rows === 0
-          ? 'No complete row yet \u2014 the game ends only after a round ' +
-            'where someone completes one, so this is a preview.'
-          : `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.` +
-            (total > 100 ? ' Score track marker stops at 100; the number above is the real total.' : ''));
+      if (state.ended) {
+        $('last-placement').textContent =
+          `Score ${sim.scoreAfterFloor} + ${bonuses.points} end-game bonuses. ` +
+          `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.` +
+          (total > 100 ? ' Track marker stops at 100; the number above is the real total.' : '');
+        $('projected-total').textContent =
+          'Board locked. Tap Reopen Game to make corrections.';
       } else if (roundNote) {
         $('last-placement').textContent = roundNote;
+        $('projected-total').textContent =
+          'Bonuses are added only when you tap End Game.';
       } else if (lastClickedIdx !== null && sim.perTile.has(lastClickedIdx)) {
         const color = COLORS[WALL[Math.floor(lastClickedIdx / 5)][lastClickedIdx % 5]];
         $('last-placement').textContent =
           `Last tile (${color.name}): +${sim.perTile.get(lastClickedIdx)} ` +
           'in top-to-bottom order';
+        $('projected-total').textContent =
+          'Bonuses are added only when you tap End Game.';
       } else {
         $('last-placement').textContent =
           `Carried into this round: ${sim.scoreAfterCompleted}`;
+        $('projected-total').textContent =
+          'Bonuses are added only when you tap End Game.';
       }
-      $('projected-total').textContent =
-        `If the game ended after this round: +${bonuses.points} end-game ` +
-        `bonuses \u2192 ${total + bonuses.points} final`;
 
-      $('legend-row').classList.toggle('completed', bonuses.rows > 0);
-      $('legend-col').classList.toggle('completed', bonuses.cols > 0);
-      $('legend-color').classList.toggle('completed', bonuses.colors > 0);
+      $('legend-row').classList.toggle('completed', state.ended && bonuses.rows > 0);
+      $('legend-col').classList.toggle('completed', state.ended && bonuses.cols > 0);
+      $('legend-color').classList.toggle('completed', state.ended && bonuses.colors > 0);
 
       const undoBtn = $('btn-undo');
-      if (full) {
+      if (state.currentTiles.length > 0) {
         undoBtn.textContent = 'Undo Last Tile';
-        undoBtn.disabled = state.full.order.length === 0;
-      } else if (state.round.currentTiles.length > 0) {
-        undoBtn.textContent = 'Undo Last Tile';
-        undoBtn.disabled = false;
+        undoBtn.disabled = state.ended;
       } else {
         undoBtn.textContent = 'Undo Last Round';
-        undoBtn.disabled = state.round.completedRounds.length === 0;
+        undoBtn.disabled = state.ended || state.completedRounds.length === 0;
       }
       const applyBtn = $('btn-apply-floor');
-      applyBtn.style.display = full ? 'none' : '';
-      if (full) {
-        applyBtn.disabled = true;
-      } else {
-        applyBtn.textContent =
-          `End Round ${state.round.completedRounds.length + 1} ` +
-          '(Score Top-to-Bottom + Apply Floor)';
-        applyBtn.disabled =
-          state.round.currentTiles.length === 0 && a.floor === 0;
-      }
+      applyBtn.textContent =
+        `End Round ${state.completedRounds.length + 1} ` +
+        '(Score Top-to-Bottom + Apply Floor)';
+      applyBtn.disabled = state.ended ||
+        (state.currentTiles.length === 0 && state.floor === 0);
+      $('btn-end-game').textContent = state.ended
+        ? 'Reopen Game (Remove Bonuses)'
+        : confirmEndGame
+          ? 'End Game Anyway (Calculate Final Bonuses)'
+          : 'End Game (Calculate Final Bonuses)';
 
       save();
     }
