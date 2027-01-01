@@ -810,6 +810,7 @@
     let app = { players: [freshState()], activePlayer: 0 };
     let state = app.players[0];
     let lastClickedIdx = null;
+    let lastClickDelta = null;
     let roundNote = '';
     let confirmEndGame = false;
 
@@ -1107,17 +1108,23 @@
           return;
         }
       }
+      const simBefore = simulateRounds(
+        0, state.completedRounds, state.currentTiles, state.floor);
       state.currentTiles.push(idx);
       lastClickedIdx = idx;
       render();
-      // Flash/float this tile's points in true top-to-bottom order,
-      // which may differ from click order within the round.
+      // Badge shows how much this click raised the score. Tiles score
+      // top-to-bottom within a round regardless of click order, so
+      // clicking above an already-clicked tile can raise the total by
+      // more than that tile's own placement points (the tile below
+      // retroactively gains its vertical run).
       const sim = simulateRounds(0, state.completedRounds, state.currentTiles, state.floor);
-      const entry = sim.sequence.find((e) => e.idx === idx);
-      if (entry) {
-        flashScoredTiles(idx, entry.before);
-        floatScore(btn, entry.points);
-      }
+      const delta = sim.placementTotal - simBefore.placementTotal;
+      lastClickDelta = delta;
+      const others = new Set(sim.placed);
+      others.delete(idx);
+      flashScoredTiles(idx, others);
+      floatScore(btn, delta);
     }
 
     function flashScoredTiles(idx, before) {
@@ -1378,7 +1385,7 @@
       } else if (lastClickedIdx !== null && sim.perTile.has(lastClickedIdx)) {
         const color = COLORS[WALL[Math.floor(lastClickedIdx / 5)][lastClickedIdx % 5]];
         $('last-placement').textContent =
-          `Last tile (${color.name}): +${sim.perTile.get(lastClickedIdx)} ` +
+          `Last tile (${color.name}): +${lastClickDelta ?? sim.perTile.get(lastClickedIdx)} ` +
           'in top-to-bottom order';
       } else {
         $('last-placement').textContent =
