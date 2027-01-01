@@ -1132,6 +1132,7 @@
 
     $('btn-clear').addEventListener('click', () => {
       state = freshState();
+      closePanels();
       lastClickedIdx = null;
       roundNote = '';
       confirmEndGame = false;
