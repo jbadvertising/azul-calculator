@@ -593,6 +593,10 @@
     </div>
   </div>
 
+  <div id="rule-toast" style="display:none"
+       class="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-md rounded-xl border-2 border-[#f2b441] bg-[#183d56] px-4 py-3 text-sm font-bold leading-snug text-white shadow-2xl"
+       role="alert"></div>
+
   <!-- Sticky footer: End Game (left, guarded) vs Next Round (right, primary) -->
   <footer
     class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#0e2a3d] bg-[#122f45]/95 shadow-[0_-4px_18px_rgba(0,0,0,0.35)] backdrop-blur"
@@ -1108,6 +1112,23 @@
           return;
         }
       }
+      // Rules order: within a round, tiles are placed and scored
+      // top-to-bottom. Block adding a tile above one already clicked
+      // this round instead of silently re-scoring out of order.
+      const row = Math.floor(idx / 5);
+      const lowestClickedRow = state.currentTiles.length
+        ? Math.max(...state.currentTiles.map((t) => Math.floor(t / 5)))
+        : -1;
+      if (row < lowestClickedRow) {
+        showRuleToast(
+          'Tiles score top-to-bottom each round. You already clicked ' +
+          `a tile in row ${lowestClickedRow + 1} this round, so a tile ` +
+          `in row ${row + 1} can't be added after it. Remove the lower ` +
+          'tile first, then click from the top row down.');
+        btn.classList.add('score-flash');
+        setTimeout(() => btn.classList.remove('score-flash'), 900);
+        return;
+      }
       const simBefore = simulateRounds(
         0, state.completedRounds, state.currentTiles, state.floor);
       state.currentTiles.push(idx);
@@ -1147,6 +1168,15 @@
       if (v.length) cells.push(...v);
       cells.forEach((i) => tileButtons[i].classList.add('score-flash'));
       setTimeout(() => cells.forEach((i) => tileButtons[i].classList.remove('score-flash')), 900);
+    }
+
+    let ruleToastTimer = null;
+    function showRuleToast(message) {
+      const toast = $('rule-toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      clearTimeout(ruleToastTimer);
+      ruleToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4200);
     }
 
     function floatScore(btn, points) {
