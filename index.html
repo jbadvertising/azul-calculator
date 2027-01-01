@@ -117,14 +117,14 @@
 
     /* Unplaced state: faded printed board target space */
     .azul-tile.unselected {
-      opacity: 0.5;
-      filter: saturate(0.82) contrast(0.96);
+      opacity: 0.3;
+      filter: grayscale(0.65) saturate(0.4) contrast(0.92) brightness(1.06);
       box-shadow: inset 0 2px 5px rgba(24, 40, 48, 0.38);
     }
 
     .azul-tile.unselected:hover {
-      opacity: 0.72;
-      filter: saturate(0.95);
+      opacity: 0.55;
+      filter: grayscale(0.3) saturate(0.7);
     }
 
     /* Placed state: vivid raised 3D ceramic tile */
