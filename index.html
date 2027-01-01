@@ -499,10 +499,10 @@
             </span>
           </div>
 
-          <!-- Full Board Only: Base/Current Score Input -->
-          <div class="full-only mb-3 pb-3 border-b border-[#c9bba0]">
+          <!-- Base/Previous Score Input (both modes, optional) -->
+          <div class="mb-3 pb-3 border-b border-[#c9bba0]">
             <label for="base-score-input" class="block text-[11px] font-bold uppercase tracking-wider text-[#183d56] mb-1">
-              Base / Previous Score
+              Base / Previous Score <span class="normal-case text-[#5b4d38]">(optional)</span>
             </label>
             <input
               id="base-score-input"
@@ -513,14 +513,11 @@
               inputmode="numeric"
               class="w-full rounded-lg bg-white border-2 border-[#b9a789] focus:border-[#24597c] focus:outline-none px-3 py-1.5 text-base font-bold text-[#183d56] shadow-inner"
             />
-            <p class="mt-1.5 text-[11px] leading-snug text-[#5b4d38]">
-              Your score-track total <em>before</em> end-game bonuses. It already
-              includes tile-placement points, so those aren't added again here.
-            </p>
+            <p id="base-help" class="mt-1.5 text-[11px] leading-snug text-[#5b4d38]"></p>
           </div>
 
           <div class="space-y-2 text-sm text-[#1e2d38]">
-            <div class="full-only-flex justify-between py-1 border-b border-[#c9bba0]">
+            <div class="flex justify-between py-1 border-b border-[#c9bba0]">
               <span>Base score</span>
               <span id="bd-base" class="font-bold text-[#183d56]">0</span>
             </div>
@@ -1001,7 +998,7 @@
       // Adding placement points again would double-count them.
       const total = full
         ? finalTotal(state.base, state.floor, bonuses.points)
-        : placement + bonuses.points;
+        : state.base + placement + bonuses.points;
 
       document.body.classList.toggle('mode-full', full);
       $('btn-mode-round').classList.toggle('active', !full);
@@ -1014,7 +1011,15 @@
       $('mode-help').textContent = HELP[state.mode];
       $('total-label').textContent = full
         ? 'Final Total'
-        : 'Placement + Bonuses So Far';
+        : (state.base > 0 ? 'Base + Placement + Bonuses So Far'
+                          : 'Placement + Bonuses So Far');
+      $('base-help').textContent = full
+        ? 'Your score-track total before end-game bonuses. It already ' +
+          'includes tile-placement points, so those aren\u2019t added again here.'
+        : 'Points you already have before the tiles clicked here. ' +
+          'Leave at 0 for a fresh game. If you click tiles already on ' +
+          'your wall, their placement points count too, so set this to ' +
+          'your score before those tiles.';
 
       tileButtons.forEach((btn, idx) => {
         const isPlaced = placed.has(idx);
