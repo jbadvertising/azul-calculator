@@ -506,7 +506,7 @@
           <!-- Base/Previous Score Input (both modes, optional) -->
           <div class="mb-3 pb-3 border-b border-[#c9bba0]">
             <label for="base-score-input" class="block text-[11px] font-bold uppercase tracking-wider text-[#183d56] mb-1">
-              Base / Previous Score <span class="normal-case text-[#5b4d38]">(optional)</span>
+              <span id="base-input-label">Base / Previous Score</span> <span class="normal-case text-[#5b4d38]">(optional)</span>
             </label>
             <input
               id="base-score-input"
@@ -518,11 +518,17 @@
               class="w-full rounded-lg bg-white border-2 border-[#b9a789] focus:border-[#24597c] focus:outline-none px-3 py-1.5 text-base font-bold text-[#183d56] shadow-inner"
             />
             <p id="base-help" class="mt-1.5 text-[11px] leading-snug text-[#5b4d38]"></p>
+            <label class="full-only mt-2 flex cursor-pointer items-start gap-2 text-[11px] font-semibold leading-snug text-[#183d56]">
+              <input id="floor-deducted-checkbox" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#24597c]" />
+              <span>My base score already has the final floor line deducted
+                <span class="font-normal text-[#5b4d38]">(score-track total after the final round's floor penalty, before bonuses — the floor line below will be ignored)</span>
+              </span>
+            </label>
           </div>
 
           <div class="space-y-2 text-sm text-[#1e2d38]">
             <div class="flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Base score</span>
+              <span id="bd-base-label">Base score</span>
               <span id="bd-base" class="font-bold text-[#183d56]">0</span>
             </div>
             <div class="round-only flex justify-between py-1 border-b border-[#c9bba0]">
@@ -561,7 +567,7 @@
               <span id="bd-bonus-subtotal" class="font-bold text-[#183d56]">+0</span>
             </div>
             <div class="full-only-flex justify-between py-1 border-b border-[#c9bba0]">
-              <span>Floor Line (final round)</span>
+              <span id="bd-floor-label">Floor Line (final round)</span>
               <span id="bd-floor" class="font-bold text-[#a32e1d]">0</span>
             </div>
           </div>
@@ -708,6 +714,18 @@
       return Math.max(0, base + floorPenalty(floorCount)) + bonusPoints;
     }
 
+    // Full Board has two legitimate entry points, and mixing them up
+    // double-deducts the final floor line:
+    //  - base taken after final wall-tiling placement points but BEFORE
+    //    the final floor deduction: deduct floor (clamp 0), then bonuses.
+    //  - base taken from the score track AFTER the final floor was
+    //    already deducted: add bonuses only.
+    function fullFinalTotal(base, floorCount, bonusPoints, floorAlreadyDeducted) {
+      return floorAlreadyDeducted
+        ? base + bonusPoints
+        : finalTotal(base, floorCount, bonusPoints);
+    }
+
     // Progressive round-by-round simulation, exactly as a real game
     // resolves: within each round, tiles move to the wall top-to-bottom
     // (so click order inside a round does not matter), each tile scores
@@ -770,7 +788,7 @@
        state between modes was a double-counting trap. */
     const STORAGE_KEY_V2 = 'azul-calculator-v2';
     const freshRound = () => ({ base: 0, completedRounds: [], currentTiles: [], floor: 0 });
-    const freshFull = () => ({ base: 0, order: [], floor: 0 });
+    const freshFull = () => ({ base: 0, order: [], floor: 0, floorAlreadyDeducted: false });
     const state = { mode: 'round', round: freshRound(), full: freshFull() };
     let lastClickedIdx = null;
     let roundNote = '';
@@ -820,6 +838,7 @@
             state.full.base = cleanBase(s.full.base);
             state.full.floor = cleanFloor(s.full.floor);
             state.full.order = cleanTiles(s.full.order);
+            state.full.floorAlreadyDeducted = s.full.floorAlreadyDeducted === true;
           }
           return;
         }
@@ -976,6 +995,7 @@
       btn.addEventListener('click', () => {
         // Clicking the last filled slot empties it; any other slot fills up to it.
         const a = active();
+        if (state.mode === 'full' && state.full.floorAlreadyDeducted) return;
         a.floor = a.floor === i + 1 ? i : i + 1;
         render();
       });
@@ -1108,14 +1128,13 @@
       render(false);
     });
 
+    $('floor-deducted-checkbox').addEventListener('change', (e) => {
+      state.full.floorAlreadyDeducted = e.target.checked;
+      render();
+    });
+
     $('btn-apply-floor').addEventListener('click', () => {
-      if (state.mode === 'full') {
-        // Fold the final floor penalty into the base and clear it.
-        state.full.base = Math.max(0, state.full.base + floorPenalty(state.full.floor));
-        state.full.floor = 0;
-        render();
-        return;
-      }
+      if (state.mode === 'full') return; // button hidden in Full Board
       // End the round: record its tiles and floor line. Scoring is
       // re-simulated from the recorded rounds on every render, with
       // tiles resolved top-to-bottom and the floor deducted (clamped
@@ -1172,11 +1191,12 @@
              'End Round. Placement points are added, the floor penalty ' +
              'is deducted (never below 0), and the score carries forward. ' +
              'The +2/+7/+10 bonuses are added only once, after the game ends.',
-      full: 'Recreate your finished wall (click order doesn\u2019t matter) ' +
-            'and enter your score-track total before end-game bonuses. ' +
-            'Mark any final floor-line tiles not yet deducted \u2014 the ' +
-            'starting-player marker counts as one. The floor is deducted ' +
-            'first (never below 0), then bonuses are added.',
+      full: 'Recreate your finished wall (click order doesn\u2019t matter). ' +
+            'Final round order: placement points first, then the floor ' +
+            'line is deducted (never below 0; starting-player marker ' +
+            'counts as a floor tile), then the +2/+7/+10 bonuses are ' +
+            'added once. Colored wall side only — the gray variant ' +
+            'isn\u2019t modeled.',
     };
 
     function render(syncBaseInput = true) {
@@ -1190,7 +1210,7 @@
       let trackTotal;     // score-track marker
       let sim = null;
       if (full) {
-        total = finalTotal(a.base, a.floor, bonuses.points);
+        total = fullFinalTotal(a.base, a.floor, bonuses.points, a.floorAlreadyDeducted);
         trackTotal = total;
       } else {
         sim = simulateRounds(a.base, a.completedRounds, a.currentTiles, a.floor);
@@ -1211,9 +1231,25 @@
         ? 'Final Total (bonuses included)'
         : 'Score at End of This Round (bonuses not yet added)';
       $('track-score-caption').textContent = full ? 'Final Total' : 'Score';
+      $('base-input-label').textContent = full
+        ? 'Score Before End-Game Bonuses'
+        : 'Base / Previous Score';
+      $('bd-base-label').textContent = full
+        ? 'Score before bonuses'
+        : 'Base score';
+      $('bd-floor-label').textContent =
+        full && a.floorAlreadyDeducted
+          ? 'Floor Line (already deducted in base — ignored)'
+          : 'Floor Line (final round)';
+      $('floor-deducted-checkbox').checked = state.full.floorAlreadyDeducted;
+      $('floor-wrap').style.opacity =
+        full && a.floorAlreadyDeducted ? '0.45' : '';
       $('base-help').textContent = full
-        ? 'Your score-track total before end-game bonuses. It already ' +
-          'includes tile-placement points, so those aren\u2019t added again here.'
+        ? 'Your score after the final round\u2019s tile-placement points, ' +
+          'before the +2/+7/+10 bonuses. Placement points are already ' +
+          'in it, so they aren\u2019t added again — a finished wall alone ' +
+          'can\u2019t reconstruct them. Unless you tick the box below, ' +
+          'this must also be before the final floor deduction.'
         : 'Your score before the first tracked round (usually 0). ' +
           'Start tracking from an empty wall, or set this to your score ' +
           'before any tiles you click here, or they will count twice.';
@@ -1268,7 +1304,8 @@
         $('last-placement').textContent = bonuses.rows === 0
           ? 'No complete row yet \u2014 the game ends only after a round ' +
             'where someone completes one, so this is a preview.'
-          : `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.`;
+          : `Tiebreak: ${bonuses.rows} complete row${bonuses.rows === 1 ? '' : 's'}.` +
+            (total > 100 ? ' Score track marker stops at 100; the number above is the real total.' : '');
       } else if (roundNote) {
         $('last-placement').textContent = roundNote;
       } else if (lastClickedIdx !== null && sim.perTile.has(lastClickedIdx)) {
@@ -1300,9 +1337,9 @@
         undoBtn.disabled = state.round.completedRounds.length === 0;
       }
       const applyBtn = $('btn-apply-floor');
+      applyBtn.style.display = full ? 'none' : '';
       if (full) {
-        applyBtn.textContent = 'Apply Floor Penalty to Base';
-        applyBtn.disabled = a.floor === 0;
+        applyBtn.disabled = true;
       } else {
         applyBtn.textContent =
           `End Round ${state.round.completedRounds.length + 1} ` +
