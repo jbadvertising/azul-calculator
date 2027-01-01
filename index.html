@@ -568,6 +568,31 @@
     </div>
   </div>
 
+
+  <!-- Confirm ending the game before anyone completed a row -->
+  <div id="end-game-modal" style="display:none"
+       class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-sm rounded-2xl border-4 border-[#183d56] bg-[#efe9dc] p-5 shadow-2xl">
+      <h2 class="text-base font-black text-[#183d56]">End the Game?</h2>
+      <p class="mt-1.5 text-sm leading-snug text-[#1e2d38]">
+        This player has no complete row yet &mdash; in a real game, the
+        game only ends after a round where someone completes a
+        horizontal row. End this player's game anyway and calculate
+        the final bonuses?
+      </p>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button id="btn-cancel-end-game" type="button"
+                class="rounded-lg bg-white py-2.5 text-sm font-bold text-[#183d56] border-2 border-[#b9a789] transition active:scale-[0.98] cursor-pointer">
+          Keep Playing
+        </button>
+        <button id="btn-confirm-end-game" type="button"
+                class="rounded-lg bg-[#a32e1d] py-2.5 text-sm font-black text-white border border-[#6b1d12] transition active:scale-[0.98] cursor-pointer">
+          End Game Anyway
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sticky footer: End Game (left, guarded) vs Next Round (right, primary) -->
   <footer
     class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#0e2a3d] bg-[#122f45]/95 shadow-[0_-4px_18px_rgba(0,0,0,0.35)] backdrop-blur"
@@ -1166,15 +1191,16 @@
         return;
       }
       const bonuses = endGameBonuses(new Set(placedTiles()));
-      if (bonuses.rows === 0 && !confirmEndGame) {
+      if (bonuses.rows === 0) {
         // The real game only ends after a round where someone completes
-        // a horizontal row. Warn once, then allow ending anyway.
-        confirmEndGame = true;
-        roundNote = 'No complete row yet — in a real game this would ' +
-          'not be the end. Tap End Game again to calculate bonuses anyway.';
-        render();
+        // a horizontal row, so confirm in a modal before ending early.
+        $('end-game-modal').style.display = 'flex';
         return;
       }
+      finalizeEndGame();
+    });
+
+    function finalizeEndGame() {
       // Finalize the current round first, exactly like Next Round:
       // its tiles score top-to-bottom and its floor-line minus points
       // are deducted (clamped at 0) and cleared. Only then are the
@@ -1191,6 +1217,14 @@
       lastClickedIdx = null;
       roundNote = '';
       render();
+    }
+
+    $('btn-confirm-end-game').addEventListener('click', () => {
+      $('end-game-modal').style.display = 'none';
+      finalizeEndGame();
+    });
+    $('btn-cancel-end-game').addEventListener('click', () => {
+      $('end-game-modal').style.display = 'none';
     });
 
     $('btn-undo').addEventListener('click', () => {
@@ -1266,7 +1300,13 @@
         btn.className = isActive
           ? 'rounded-full border-2 border-[#f2b441] bg-[#183d56] px-3.5 py-1.5 text-xs font-black text-white shadow cursor-pointer'
           : 'rounded-full border-2 border-sky-100/40 bg-[#183d56]/60 px-3.5 py-1.5 text-xs font-bold text-sky-100/85 transition hover:bg-[#24597c] cursor-pointer';
-        btn.textContent = `Player ${i + 1} · ${playerScore(pl)}${pl.ended ? ' ✓' : ''}`;
+        btn.innerHTML =
+          `<span>Player ${i + 1}</span>` +
+          `<span class="ml-2 rounded-full px-2 py-0.5 text-[11px] font-black ` +
+          (isActive
+            ? 'bg-[#f2b441] text-[#2b1804]'
+            : 'bg-sky-100/20 text-sky-50') +
+          `" title="Current score">${playerScore(pl)}${pl.ended ? ' ✓' : ''}</span>`;
         btn.setAttribute('aria-pressed', String(isActive));
         btn.addEventListener('click', () => switchPlayer(i));
         tabs.appendChild(btn);
@@ -1368,7 +1408,7 @@
         (state.currentTiles.length === 0 && state.floor === 0);
       $('end-game-label').textContent = state.ended
         ? 'Reopen Game'
-        : confirmEndGame ? 'End Game Anyway?' : 'End Game';
+        : 'End Game';
       $('end-game-sublabel').textContent = state.ended
         ? 'remove bonuses, keep playing'
         : 'calculate final bonuses';
