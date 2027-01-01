@@ -1102,12 +1102,18 @@
         render();
         return;
       }
-      for (const round of state.completedRounds) {
-        const at = round.tiles.indexOf(idx);
-        if (at >= 0) {
-          round.tiles.splice(at, 1);
-          lastClickedIdx = null;
-          render();
+      // Previous rounds are locked: only current-round tiles can be
+      // untapped. (Undo in the menu deliberately reopens the last
+      // round, making it the current round again.)
+      for (let r = 0; r < state.completedRounds.length; r++) {
+        if (state.completedRounds[r].tiles.includes(idx)) {
+          showRuleToast(
+            `That tile was placed in round ${r + 1} and is locked. ` +
+            'Only tiles from the current round can be untapped. ' +
+            'Use Undo in the menu to reopen the last round if you ' +
+            'need to fix it.');
+          btn.classList.add('score-flash');
+          setTimeout(() => btn.classList.remove('score-flash'), 900);
           return;
         }
       }
