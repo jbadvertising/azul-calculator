@@ -11,7 +11,8 @@ Two modes:
   placement points depend on it. The total adds the end-game bonuses
   earned so far (+2 per complete row, +7 per complete column, +10 per
   complete color set) as a preview; floor-line penalties are not counted
-  in this mode.
+  in this mode. An optional base score adds points earned before the
+  tiles clicked here.
 - **Full Board** — recreate a finished wall in any click order, enter
   your score-track total from before end-game bonuses, and mark any
   final floor-line tiles not yet deducted (the starting-player marker
