@@ -15,12 +15,18 @@ Two modes:
   so they are shown separately with a projected final total and are not
   included in the running score. An optional base score sets the score
   before the first tracked round.
-- **Full Board** — recreate a finished wall in any click order, enter
-  your score-track total from before end-game bonuses, and mark any
-  final floor-line tiles not yet deducted (the starting-player marker
-  counts as one). Placement points are already inside that base score,
-  so they are not added again. Per the rulebook order, the floor line
-  is deducted first (score never below 0) and bonuses are added after.
+- **Full Board** — recreate a finished wall in any click order and enter
+  your score after the final round's placement points, before the
+  +2/+7/+10 end-game bonuses. Placement points are already inside that
+  score, so they are not added again (a finished wall alone cannot
+  reconstruct them — placement order matters). Final-round order per
+  the rulebook: floor line deducted first (score never below 0, the
+  starting-player marker counts as a floor tile), then bonuses added
+  once. If your entered score already has the final floor line
+  deducted, tick the checkbox and the floor line is ignored instead of
+  being deducted twice. Shows the complete-row tiebreak and warns if
+  no row is complete, since the game would not have ended yet. Colored
+  wall side only; the gray variant is not modeled.
 
 Each mode keeps its own board and base score, saved in the browser
 (localStorage) on each device.
