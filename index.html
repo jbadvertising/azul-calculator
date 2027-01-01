@@ -314,7 +314,7 @@
 
   </style>
 </head>
-<body class="p-3 sm:p-6 flex flex-col items-center justify-center text-slate-900">
+<body class="p-3 pb-28 sm:p-6 sm:pb-28 flex flex-col items-center justify-center text-slate-900">
   <!-- Main Responsive Container -->
   <div class="w-full max-w-3xl mx-auto flex flex-col gap-4 sm:gap-5">
     <!-- Title: real Azul logo top-left, explainer behind info button -->
@@ -357,7 +357,7 @@
       >
         Start from a fresh game. Each round, click the tiles you move to
         the wall (any order &mdash; they score top-to-bottom, as in the
-        real game), mark that round's floor line, then tap End Round.
+        real game), mark that round's floor line, then tap Next Round.
         Placement points are added and the floor penalty deducted
         (never below 0) each round. End-game bonuses (+2 per complete
         row, +7 per complete column, +10 per complete color) are
@@ -505,13 +505,6 @@
               <div id="floor-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5">
                 <!-- Arched penalty slots injected by JS -->
               </div>
-              <button
-                id="btn-apply-floor"
-                type="button"
-                class="mt-1 w-full rounded-lg bg-[#a32e1d] hover:bg-[#8c2618] active:scale-[0.98] text-white font-bold py-1.5 px-2.5 text-[11px] border border-[#6b1d12] shadow transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Next Round (Apply Floor Penalty to Base)
-              </button>
             </div>
 
             <!-- Blue bonus panel, laid out like the printed board:
@@ -546,16 +539,35 @@
 
       <div class="lg:col-span-12">
         <p id="last-placement" class="min-h-5 text-center text-xs font-semibold text-sky-100/90"></p>
-        <button
-          id="btn-end-game"
-          type="button"
-          class="mt-2 w-full rounded-lg bg-[#a32e1d] hover:bg-[#8c2618] active:scale-[0.98] text-white font-black py-2.5 px-3 text-sm border border-[#6b1d12] shadow transition cursor-pointer"
-        >
-          End Game (Calculate Final Bonuses)
-        </button>
       </div>
     </div>
   </div>
+
+  <!-- Sticky footer: End Game (left, guarded) vs Next Round (right, primary) -->
+  <footer
+    class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#0e2a3d] bg-[#122f45]/95 shadow-[0_-4px_18px_rgba(0,0,0,0.35)] backdrop-blur"
+    style="padding-bottom: env(safe-area-inset-bottom)"
+  >
+    <div class="mx-auto flex w-full max-w-3xl items-stretch gap-3 px-3 py-2.5 sm:px-6">
+      <button
+        id="btn-end-game"
+        type="button"
+        class="shrink-0 rounded-xl border-2 border-[#e07856] bg-transparent px-3 py-1.5 text-left text-[#ffb59d] transition hover:bg-[#a32e1d]/30 active:scale-[0.98] cursor-pointer"
+      >
+        <span id="end-game-label" class="block text-xs font-black uppercase tracking-wide">End Game</span>
+        <span id="end-game-sublabel" class="block text-[10px] font-semibold opacity-80">calculate final bonuses</span>
+      </button>
+      <button
+        id="btn-apply-floor"
+        type="button"
+        class="flex-1 rounded-xl border-2 border-[#0e2a3d] bg-[#1d7a4f] px-4 py-1.5 text-right text-white shadow-lg transition hover:bg-[#22915e] active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <span id="next-round-label" class="block text-lg font-black leading-tight">Next Round &rarr;</span>
+        <span id="next-round-sublabel" class="block text-[10px] font-semibold opacity-85">score this round + apply floor</span>
+      </button>
+    </div>
+  </footer>
+
 
   <script>
     'use strict';
@@ -1081,7 +1093,7 @@
       const bonuses = endGameBonuses(new Set(placedTiles()));
       roundNote = bonuses.rows > 0
         ? `Round ${roundNo} scored: ${sim.scoreAfterFloor}. A row is ` +
-          'complete, so the game ends — tap End Game for final bonuses.'
+          'complete, so the game ends — tap End Game (bottom left) for final bonuses.'
         : `Round ${roundNo} scored. Score carried forward: ${sim.scoreAfterFloor}.`;
       render();
     });
@@ -1227,16 +1239,20 @@
         undoBtn.disabled = state.ended || state.completedRounds.length === 0;
       }
       const applyBtn = $('btn-apply-floor');
-      applyBtn.textContent =
-        `End Round ${state.completedRounds.length + 1} ` +
-        '(Score Top-to-Bottom + Apply Floor)';
+      $('next-round-label').innerHTML = state.ended
+        ? 'Game Over'
+        : `Next Round &rarr;`;
+      $('next-round-sublabel').textContent = state.ended
+        ? 'reopen the game to keep playing'
+        : `finish round ${state.completedRounds.length + 1}: score tiles + apply floor`;
       applyBtn.disabled = state.ended ||
         (state.currentTiles.length === 0 && state.floor === 0);
-      $('btn-end-game').textContent = state.ended
-        ? 'Reopen Game (Remove Bonuses)'
-        : confirmEndGame
-          ? 'End Game Anyway (Calculate Final Bonuses)'
-          : 'End Game (Calculate Final Bonuses)';
+      $('end-game-label').textContent = state.ended
+        ? 'Reopen Game'
+        : confirmEndGame ? 'End Game Anyway?' : 'End Game';
+      $('end-game-sublabel').textContent = state.ended
+        ? 'remove bonuses, keep playing'
+        : 'calculate final bonuses';
 
       save();
     }
