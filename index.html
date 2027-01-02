@@ -1017,7 +1017,9 @@
       return pts.join(' ');
     }
 
+    let tileSvgSeq = 0;
     function tileSvg(color) {
+      const uid = ++tileSvgSeq;
       const { bg, dark, light, motif } = color;
       let pattern = '';
 
@@ -1075,39 +1077,45 @@
                      fill="${sky}"/>
             <circle cx="${cx}" cy="${cy}" r="1.7" fill="#0a0e12"/>`;
         };
-        const cross = (cx, cy) => `
-          <g stroke="${sky}" stroke-width="2.8" stroke-linecap="round">
-            <line x1="${cx - 7}" y1="${cy - 7}" x2="${cx + 7}" y2="${cy + 7}"/>
-            <line x1="${cx + 7}" y1="${cy - 7}" x2="${cx - 7}" y2="${cy + 7}"/>
-          </g>
-          <g fill="${sky}">
-            <polygon points="${cx - 12},${cy - 12} ${cx - 3.5},${cy - 8} ${cx - 8},${cy - 3.5}"/>
-            <polygon points="${cx + 12},${cy - 12} ${cx + 8},${cy - 3.5} ${cx + 3.5},${cy - 8}"/>
-            <polygon points="${cx - 12},${cy + 12} ${cx - 8},${cy + 3.5} ${cx - 3.5},${cy + 8}"/>
-            <polygon points="${cx + 12},${cy + 12} ${cx + 3.5},${cy + 8} ${cx + 8},${cy + 3.5}"/>
-          </g>`;
         pattern = `
           <rect width="100" height="100" fill="${bg}"/>
-          <g stroke="${sky}" stroke-width="3.4" stroke-linecap="round">
-            <line x1="23" y1="23" x2="43" y2="43"/>
-            <line x1="77" y1="23" x2="57" y2="43"/>
-            <line x1="23" y1="77" x2="43" y2="57"/>
-            <line x1="77" y1="77" x2="57" y2="57"/>
+          <defs>
+            <g id="bq${uid}">
+              <path d="M50,50 L44,44 L40,45 L36,41 L41,36 L45,40 L44,44 Z"/>
+              <g transform="translate(50,50) rotate(-45)">
+                <path d="M0,-3 L-4.5,-8.5 L-1.8,-11.5 L-1.8,-27 L-4.8,-30 L0,-34.5 L4.8,-30 L1.8,-27 L1.8,-11.5 L4.5,-8.5 Z"/>
+                <path d="M0,-36.5 L-3.6,-42 L-1.5,-44 L-1.5,-49.5 C-1.5,-50.8 1.5,-50.8 1.5,-49.5 L1.5,-44 L3.6,-42 Z"/>
+                <path d="M-2.2,-35.5 L-8.5,-36 L-12.5,-41.5 C-13.5,-42.8 -11.8,-44.5 -10.5,-43.2 L-6,-39.5 L-3.5,-39.5 Z"/>
+                <path d="M2.2,-35.5 L8.5,-36 L12.5,-41.5 C13.5,-42.8 11.8,-44.5 10.5,-43.2 L6,-39.5 L3.5,-39.5 Z"/>
+                <path d="M-5.5,-32.5 L-12.5,-33.5 L-15,-29 C-15.6,-28 -14,-27 -13,-28 L-9,-30.5 L-5.5,-29.5 Z"/>
+                <path d="M5.5,-32.5 L12.5,-33.5 L15,-29 C15.6,-28 14,-27 13,-28 L9,-30.5 L5.5,-29.5 Z"/>
+              </g>
+            </g>
+          </defs>
+          <g fill="${sky}">
+            <use href="#bq${uid}"/>
+            <use href="#bq${uid}" transform="rotate(90 50 50)"/>
+            <use href="#bq${uid}" transform="rotate(180 50 50)"/>
+            <use href="#bq${uid}" transform="rotate(270 50 50)"/>
           </g>
-          ${cross(16, 16)}${cross(84, 16)}${cross(16, 84)}${cross(84, 84)}
-          ${cross(50, 50)}
           ${rosette(50, 19)}${rosette(19, 50)}${rosette(81, 50)}${rosette(50, 81)}`;
       } else if (motif === 'star8') {
-        const petal = (deg) =>
-          `<path d="M50 49 L41.5 33 L44.5 9.5 L50 5.5 L55.5 9.5 L58.5 33 Z"
-                 fill="${bg}" stroke="${light}" stroke-width="1.7"
-                 transform="rotate(${deg} 50 50)"/>`;
         pattern = `
           <rect width="100" height="100" fill="${bg}"/>
-          <polygon points="25,4.5 75,4.5 95.5,25 95.5,75 75,95.5 25,95.5 4.5,75 4.5,25"
-                   fill="${light}"/>
-          ${[0, 45, 90, 135, 180, 225, 270, 315].map(petal).join('')}
-          <circle cx="50" cy="50" r="2.8" fill="${light}"/>`;
+          <defs>
+            <g id="cq${uid}">
+              <path d="M7.5,18 L18,7.5 L34.5,7.5 L34.5,31.5 L31.5,34.5 L7.5,34.5 Z"/>
+              <path d="M30.5,33.5 L33.5,30.5 L51.8,48.8 L48.8,51.8 Z"/>
+              <path d="M38.5,7.5 L61.5,7.5 L50,22.5 Z"/>
+              <rect x="47.8" y="20" width="4.4" height="31"/>
+            </g>
+          </defs>
+          <g fill="${light}">
+            <use href="#cq${uid}"/>
+            <use href="#cq${uid}" transform="rotate(90 50 50)"/>
+            <use href="#cq${uid}" transform="rotate(180 50 50)"/>
+            <use href="#cq${uid}" transform="rotate(270 50 50)"/>
+          </g>`;
       }
 
       // Bevel: light top/left edge, dark bottom/right edge.
