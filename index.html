@@ -593,10 +593,10 @@
                 class="shrink-0 rounded-full px-2 py-0.5 text-lg font-black leading-none text-[#5b4d38] transition hover:bg-black/5 active:scale-90 cursor-pointer">&times;</button>
       </div>
       <p class="mt-1.5 text-sm leading-snug text-[#1e2d38]">
-        This player has no complete row yet &mdash; in a real game, the
+        No player has a complete row yet &mdash; in a real game, the
         game only ends after a round where someone completes a
-        horizontal row. End this player's game anyway and calculate
-        the final bonuses?
+        horizontal row. End the game for all tracked players anyway
+        and calculate the final bonuses?
       </p>
       <div class="mt-4 grid grid-cols-2 gap-2">
         <button id="btn-cancel-end-game" type="button"
@@ -895,6 +895,12 @@
     let roundNote = '';
     let confirmEndGame = false;
 
+    function placedTilesOf(pl) {
+      const set = new Set();
+      pl.completedRounds.forEach((r) => r.tiles.forEach((t) => set.add(t)));
+      pl.currentTiles.forEach((t) => set.add(t));
+      return set;
+    }
     function placedTiles() {
       return [
         ...state.completedRounds.flatMap((r) => r.tiles),
@@ -1443,47 +1449,54 @@
     }
 
     $('btn-apply-floor').addEventListener('click', () => {
-      if (state.ended) return;
-      // End the round: record its tiles and floor line. Scoring is
-      // re-simulated from the recorded rounds on every render, with
-      // tiles resolved top-to-bottom and the floor deducted (clamped
-      // at 0) before the score carries into the next round.
-      const sim = simulateRounds(0, state.completedRounds, state.currentTiles, state.floor);
-      const roundNo = state.completedRounds.length + 1;
-      state.completedRounds.push({
-        tiles: [...state.currentTiles],
-        floor: state.floor,
+      if (app.players.some((pl) => pl.ended)) return;
+      // Global: finish the current round for EVERY tracked player at
+      // once. Each player's tiles score top-to-bottom and their floor
+      // line is deducted (clamped at 0) before carrying forward.
+      const roundNo = Math.max(...app.players.map((pl) => pl.completedRounds.length)) + 1;
+      let anyRowComplete = false;
+      app.players.forEach((pl) => {
+        pl.completedRounds.push({
+          tiles: [...pl.currentTiles],
+          floor: pl.floor,
+        });
+        pl.currentTiles = [];
+        pl.floor = 0;
+        if (endGameBonuses(placedTilesOf(pl), pl).rows > 0) anyRowComplete = true;
       });
-      state.currentTiles = [];
-      state.floor = 0;
       lastClickedIdx = null;
       confirmEndGame = false;
-      const bonuses = endGameBonuses(new Set(placedTiles()));
-      roundNote = bonuses.rows > 0
-        ? `Round ${roundNo} scored: ${sim.scoreAfterFloor}. A row is ` +
-          'complete, so the game ends — tap End Game (bottom left) for final bonuses.'
-        : `Round ${roundNo} scored. Score carried forward: ${sim.scoreAfterFloor}.`;
+      const who = app.players.length > 1
+        ? ` for all ${app.players.length} players` : '';
+      roundNote = anyRowComplete
+        ? `Round ${roundNo} scored${who}. A row is complete, so the game ` +
+          'ends — tap End Game (bottom left) for final bonuses.'
+        : `Round ${roundNo} scored${who}. Scores carried forward.`;
       render();
     });
 
     $('btn-end-game').addEventListener('click', () => {
-      if (state.ended) {
-        // Reopen for corrections; bonuses come back out of the score
-        // and the final round (tiles + floor line) is restored.
-        state.ended = false;
-        if (state.finalizedFinalRound && state.completedRounds.length > 0) {
-          const last = state.completedRounds.pop();
-          state.currentTiles = last.tiles;
-          state.floor = last.floor;
-          state.finalizedFinalRound = false;
-        }
+      if (app.players.some((pl) => pl.ended)) {
+        // Global reopen: bonuses come back out of every player's score
+        // and each final round (tiles + floor line) is restored.
+        app.players.forEach((pl) => {
+          if (!pl.ended) return;
+          pl.ended = false;
+          if (pl.finalizedFinalRound && pl.completedRounds.length > 0) {
+            const last = pl.completedRounds.pop();
+            pl.currentTiles = last.tiles;
+            pl.floor = last.floor;
+            pl.finalizedFinalRound = false;
+          }
+        });
         confirmEndGame = false;
-        roundNote = 'Game reopened. Bonuses are not in the score.';
+        roundNote = 'Game reopened for all players. Bonuses are not in the scores.';
         render();
         return;
       }
-      const bonuses = endGameBonuses(new Set(placedTiles()));
-      if (bonuses.rows === 0) {
+      const someoneHasRow = app.players.some(
+        (pl) => endGameBonuses(placedTilesOf(pl), pl).rows > 0);
+      if (!someoneHasRow) {
         // The real game only ends after a round where someone completes
         // a horizontal row, so confirm in a modal before ending early.
         $('end-game-modal').style.display = 'flex';
@@ -1493,18 +1506,20 @@
     });
 
     function finalizeEndGame() {
-      // Finalize the current round first, exactly like Next Round:
-      // its tiles score top-to-bottom and its floor-line minus points
-      // are deducted (clamped at 0) and cleared. Only then are the
-      // end-game bonuses added, once.
-      state.completedRounds.push({
-        tiles: [...state.currentTiles],
-        floor: state.floor,
+      // Global: finalize every player's current round first, exactly
+      // like Next Round — tiles score top-to-bottom, floor minus
+      // points deducted (clamped at 0) and cleared. Only then are
+      // each player's end-game bonuses added, once.
+      app.players.forEach((pl) => {
+        pl.completedRounds.push({
+          tiles: [...pl.currentTiles],
+          floor: pl.floor,
+        });
+        pl.currentTiles = [];
+        pl.floor = 0;
+        pl.finalizedFinalRound = true;
+        pl.ended = true;
       });
-      state.currentTiles = [];
-      state.floor = 0;
-      state.finalizedFinalRound = true;
-      state.ended = true;
       confirmEndGame = false;
       lastClickedIdx = null;
       roundNote = '';
@@ -1531,10 +1546,14 @@
       if (state.currentTiles.length > 0) {
         delete state.tileColors[state.currentTiles.pop()];
       } else if (state.completedRounds.length > 0) {
-        // Reopen the last completed round for correction.
-        const last = state.completedRounds.pop();
-        state.currentTiles = last.tiles;
-        state.floor = last.floor;
+        // Reopen the last completed round for every player, so the
+        // tracked players stay on the same round.
+        app.players.forEach((pl) => {
+          if (pl.completedRounds.length === 0) return;
+          const last = pl.completedRounds.pop();
+          pl.currentTiles = last.tiles;
+          pl.floor = last.floor;
+        });
       }
       render();
     });
@@ -1718,20 +1737,26 @@
         undoBtn.disabled = state.ended || state.completedRounds.length === 0;
       }
       const applyBtn = $('btn-apply-floor');
-      $('next-round-label').innerHTML = state.ended
+      const anyEnded = app.players.some((pl) => pl.ended);
+      const roundNo = Math.max(...app.players.map((pl) => pl.completedRounds.length)) + 1;
+      $('next-round-label').innerHTML = anyEnded
         ? 'Game Over'
         : `Next Round &rarr;`;
-      $('next-round-sublabel').textContent = state.ended
+      $('next-round-sublabel').textContent = anyEnded
         ? 'reopen the game to keep playing'
-        : `finish round ${state.completedRounds.length + 1}: score tiles + apply floor`;
-      applyBtn.disabled = state.ended ||
-        (state.currentTiles.length === 0 && state.floor === 0);
-      $('end-game-label').textContent = state.ended
+        : app.players.length > 1
+          ? `finish round ${roundNo} for all ${app.players.length} players`
+          : `finish round ${roundNo}: score tiles + apply floor`;
+      applyBtn.disabled = anyEnded ||
+        !app.players.some((pl) => pl.currentTiles.length > 0 || pl.floor > 0);
+      $('end-game-label').textContent = anyEnded
         ? 'Reopen Game'
         : 'End Game';
-      $('end-game-sublabel').textContent = state.ended
+      $('end-game-sublabel').textContent = anyEnded
         ? 'remove bonuses, keep playing'
-        : 'calculate final bonuses';
+        : app.players.length > 1
+          ? 'final bonuses for all players'
+          : 'calculate final bonuses';
 
       save();
     }
