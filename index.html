@@ -997,6 +997,16 @@
          crosses at corners and center joined by diagonal bars.
        - Light Blue: eight teal star petals on a white octagon field
          inside a teal frame. */
+    function starPoints(cx, cy, points, outer, inner) {
+      const pts = [];
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outer : inner;
+        const a = (Math.PI * i) / points - Math.PI / 2;
+        pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    }
+
     function tileSvg(color) {
       const { bg, dark, light, motif } = color;
       let pattern = '';
