@@ -26,5 +26,9 @@ One board, tracked from a fresh game:
 device (1–4) — each gets a tab at the top with their own board, rounds,
 and score, so one device can track several players or just you.
 
-Colored wall side only; the gray variant is not modeled. The boards are
+Both board sides are supported: switch between **Standard** and
+**Variability** (the gray side) in the ⋮ menu. In Variability mode
+the wall starts blank — tap a space and choose its color from those
+still available (a color may not repeat in its row or vertical line,
+per the rulebook variant). Switching sides starts a new game. The boards are
 saved in the browser (localStorage) on each device.
