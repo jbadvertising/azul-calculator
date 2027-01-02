@@ -141,20 +141,6 @@
       transform: translateY(-1px);
     }
 
-    /* Glossy ceramic highlight */
-    .azul-tile.selected::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.36) 0%,
-        rgba(255, 255, 255, 0.04) 48%,
-        rgba(0, 0, 0, 0.14) 100%
-      );
-      pointer-events: none;
-    }
 
     /* Completed bonus highlight ring */
     .azul-tile.bonus-highlight {
@@ -1037,9 +1023,7 @@
 
       if (motif === 'plain') {
         pattern = `
-          <rect width="100" height="100" fill="${bg}"/>
-          <polygon points="0,0 62,0 0,62" fill="#ffffff" opacity="0.13"/>
-          <polygon points="100,100 38,100 100,38" fill="#000000" opacity="0.10"/>`;
+          <rect width="100" height="100" fill="${bg}"/>`;
       } else if (motif === 'filigree') {
         // One quadrant of acanthus scrollwork, mirrored into all four.
         const quadrant = `
